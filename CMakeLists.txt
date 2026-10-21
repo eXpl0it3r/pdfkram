@@ -66,7 +66,7 @@ pdfkram_set_warnings(pdfkram)
 
 # A zip with the exe and its notices: cmake --build --preset msvc-release --target package
 install(TARGETS pdfkram RUNTIME DESTINATION .)
-install(FILES README.md "${PDFKRAM_NOTICES}" DESTINATION .)
+install(FILES README.md LICENSE "${PDFKRAM_NOTICES}" DESTINATION .)
 set(CPACK_GENERATOR ZIP)
 set(CPACK_PACKAGE_FILE_NAME "PDFKram-${PROJECT_VERSION}-win-x64")
 set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY OFF)

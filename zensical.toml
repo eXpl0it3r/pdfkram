@@ -1,0 +1,94 @@
+# PDFKram website: https://zensical.org
+# Build:   zensical build      (into site/)
+# Preview: zensical serve      (http://localhost:8766)
+
+[project]
+site_name = "PDFKram"
+site_description = "Organize, convert and compress PDFs offline, in one small Windows app."
+site_url = "https://pdfkram.com/"
+repo_url = "https://github.com/eXpl0it3r/pdfkram"
+repo_name = "eXpl0it3r/pdfkram"
+copyright = "Copyright &copy; 2026 Lukas D&uuml;rrenberger"
+docs_dir = "docs"
+site_dir = "site"
+dev_addr = "localhost:8766"
+extra_css = ["assets/site.css"]
+nav = [
+  { "Home" = "index.md" },
+  { "Download" = "download.md" },
+  { "The Window" = [
+    "window/index.md",
+    { "Organize Pages" = "window/organize.md" },
+    { "Compress" = "window/compress.md" },
+    { "Save, Split and Export" = "window/save.md" },
+    { "Scans" = "window/scans.md" },
+  ] },
+  { "Command Line" = "command-line.md" },
+  { "About" = [
+    "about/index.md",
+    { "Building From Source" = "about/building.md" },
+    { "Test Documents" = "about/test-documents.md" },
+  ] },
+]
+
+[project.theme]
+logo = "assets/pdfkram-small.svg"
+favicon = "assets/pdfkram.ico"
+features = [
+  "navigation.tabs",
+  "navigation.sections",
+  "navigation.indexes",
+  "navigation.top",
+  "navigation.footer",
+  "navigation.tracking",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "toc.follow",
+  "search.highlight",
+  "content.code.copy",
+  "content.tooltips",
+]
+
+# System preference first, then an explicit light and dark; the header toggle cycles them.
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.extra]
+generator = false               # no "Made with Zensical" in the footer
+
+# Social cards: one preview image per page, for links shared on social media and in chats.
+[project.plugins.social]
+# The layout takes its colors from a palette primary, which this site doesn't set.
+cards_layout_options = { background_color = "#202020", color = "#FFFFFF" }
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/eXpl0it3r/pdfkram"
+name = "PDFKram on GitHub"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.superfences = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}

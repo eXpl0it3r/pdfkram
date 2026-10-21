@@ -147,3 +147,8 @@ Annotations and form fields are kept, clashing field names get renamed. Links to
 come along are removed. Bookmarks come along as far as their pages do: one whose page was left out
 takes its place for the ones below it. Each file's bookmarks follow the ones of the file before.
 Named destinations are dropped. The document information and XMP metadata come from the first PDF.
+
+## License
+
+PDFKram is licensed under the [MIT license](LICENSE). The third-party software in it comes with its
+own licenses, which `pdfkram licenses` prints and the package includes.

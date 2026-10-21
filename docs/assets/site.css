@@ -1,0 +1,4 @@
+/* Landing page: docs/index.md hides the sidebars with its front matter */
+.md-typeset h1 {
+  font-weight: 600;
+}

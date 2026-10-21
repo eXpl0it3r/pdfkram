@@ -1,0 +1,54 @@
+# Save, Split and Export
+
+Nothing touches your files until you save. PDFKram keeps a list of which page of which file goes
+where, and writes a new PDF from it.
+
+## The Save Menu
+
+![The Save menu open over the pages](../assets/screenshots/save-menu.png)
+
+| Item | Does |
+|---|---|
+| Save as PDF… (++ctrl+s++) | Writes all pages, each compressed as it's set to |
+| Save selected pages as PDF… | Writes only the selected pages |
+| Compress and save as… | Compresses all pages alike and saves right away, whatever the pages are set to |
+| Split into separate files… | Writes the pages into several files, see below |
+| Fast web view | Writes the file so a browser shows the first page before the rest has loaded |
+| Leave out metadata | Leaves out the title, the author and the other document information, the XMP metadata and what other apps keep in the file |
+
+Fast web view and Leave out metadata stay ticked until you untick them, for every file you save.
+
+## Split Into Separate Files
+
+![The split dialog for Spinoff 1999, set to split at the bookmarks into 9 files](../assets/screenshots/split-dialog.png)
+
+The dialog splits the pages in one of three ways, then asks for the folder to write the parts to:
+
+- **Every few pages**, like every 10 pages
+- **By page ranges**, one file per range, like `1-3,4-9,10-`
+- **At the bookmarks**, one file per top-level bookmark, named after it. It shows only for files
+  with bookmarks, and tells how many files it makes.
+
+## What Comes Along
+
+When pages from several files go into one:
+
+- Annotations and form fields are kept. Fields with the same name in different files get renamed,
+  so they don't fill in each other.
+- Links to pages that didn't come along are removed.
+- Bookmarks come along as far as their pages do. One whose page was left out leaves the bookmarks
+  below it in its place. Each file's bookmarks follow those of the file before.
+- Named destinations are dropped.
+- The document information and the XMP metadata come from the first PDF.
+
+## Export
+
+The **Export** menu, or a page's context menu, writes pages as images:
+
+- **Pages as images…** renders the selected pages, or all, as PNG or JPEG at a resolution you
+  pick, 150 DPI by default, into a folder.
+- **Embedded images…** writes the images inside the PDFs as they're stored, JPEGs byte for byte,
+  without rendering anything.
+
+The same operations are on the [command line](../command-line.md): `pages`, `split`, `to-images`
+and `extract-images`.
