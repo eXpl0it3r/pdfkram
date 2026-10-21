@@ -74,7 +74,7 @@ pdfkram merge <output.pdf> <input>...
 
 Writes all pages of the inputs, one after the other. Inputs can be PDFs and images, JPEGs go in as
 they are. Bookmarks, links and form fields come along, see
-[What Comes Along](window/save.md#what-comes-along).
+[What Comes Along](usage/save.md#what-comes-along).
 
 ```
 pdfkram merge out.pdf a.pdf b.pdf photo.jpg
@@ -279,4 +279,4 @@ Shrank 146 of 146 images
 24.8 MB -> 4.9 MB (20 %)
 ```
 
-See [Compress](window/compress.md) for how the settings work out on real documents.
+See [Compress](usage/compress.md) for how the settings work out on real documents.

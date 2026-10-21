@@ -44,6 +44,8 @@ Keep in mind, a bare `ctest` also runs the tests qpdf registers, which need Perl
 
 The screenshots on this site come from `tools/screenshots/Shots.ps1`. It starts a Release build of
 PDFKram with the test documents, drives it into each state through UI Automation and captures its
-window over a white backdrop, into `docs/assets/screenshots/`. Windows open on the screen for about
-two minutes, so leave the mouse and keyboard alone while it runs. Your own settings move aside
-meanwhile, so the dialogs show the defaults, and come back afterwards.
+window twice, over white for this site's light theme and over black for its dark theme, into
+`docs/assets/screenshots/` as `<name>-light.png` and `<name>-dark.png`. PDFKram itself follows the
+system's theme. Windows open on the screen for about two minutes, so leave the mouse and keyboard
+alone while it runs. Your own settings move aside meanwhile, so the dialogs show the defaults, and
+come back afterwards.

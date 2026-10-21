@@ -7,43 +7,53 @@ hide:
 
 # PDFKram
 
-Organize, convert and compress PDFs offline. Reorder, merge and split pages, turn pages into images
-and images into pages, straighten scans and shrink the images inside a PDF, all in one small
-Windows app that needs no installer and sends nothing anywhere.
+PDFKram is a small Windows app for working with PDFs offline. It needs no installer and doesn't
+send your files anywhere. With it you can:
+
+- reorder, merge and split pages
+- turn pages into images and images into pages
+- straighten scans
+- shrink the images inside a PDF
+
+You can use it through its window or from the command line, it's the same `pdfkram.exe` either way.
 
 [Download PDFKram](download.md){ .md-button .md-button--primary }
-[See what it does](window/index.md){ .md-button }
+[Usage](usage/index.md){ .md-button }
+[Command line](command-line.md){ .md-button }
 
-![PDFKram with the 93 pages of NASA's Spinoff 1999 as thumbnails, three of them selected](assets/screenshots/home.png)
+![PDFKram with the 93 pages of NASA's Spinoff 1999 as thumbnails, three of them selected](assets/screenshots/home-light.png#only-light)
+![PDFKram with the 93 pages of NASA's Spinoff 1999 as thumbnails, three of them selected](assets/screenshots/home-dark.png#only-dark)
 
-## Your Pages, Side by Side
+## Sort and Merge Pages
 
-Drop PDFs and images on the window and every page shows as a thumbnail. Drag pages into a new
-order, rotate, delete, duplicate them or put a blank page in between, then save the lot as one PDF.
-Undo and Redo take back any change, and a double-click shows a page large.
+Drop PDFs and images on the window and every page shows up as a thumbnail, all files in one grid.
+From there you drag the pages into the order you want, across files as well, and save everything
+as one PDF. On the way you can rotate, delete or duplicate pages and put a blank one in between.
+Undo and Redo take back any change, and a double-click opens a page up close.
 
-[Organize pages](window/organize.md)
+[Organize pages](usage/organize.md)
 
 ## Smaller Files
 
-Scanned documents are mostly images, and most of them are larger than they need to be. Compress
-scales them down to a resolution, stores them as JPEG, or turns text scans black and white, which
-usually makes them a fraction of the size. Color scans can keep their text sharp over a smaller
-background. Before anything gets written, PDFKram shows a page as it is and as it would be.
+Scanned documents are mostly images, and these are usually a lot larger than they need to be.
+Compress scales them down to the resolution you pick, stores them as JPEG or turns text scans black
+and white, which tends to bring them down to a fraction of their size. For color scans the text can
+stay sharp, while only the background gets smaller. Before anything is written, PDFKram shows you
+the page as it is and as it would look afterwards.
 
-[Compress](window/compress.md)
+[Compress](usage/compress.md)
 
-## Made for Scans
+## Scans
 
-Straighten and crop levels skewed pages and trims dark scanner edges without encoding the page
-again. Find blank pages picks out the empty backs of a double-sided scan, and Interleave puts a
-scan made one side at a time back in order.
+Straighten and crop levels skewed pages and trims the dark edges a scanner leaves, without encoding
+the page again. Find blank pages picks out the empty backs of a double-sided scan. If you scanned
+all the fronts first and then all the backs, Interleave puts the pages back in order.
 
-[Scans](window/scans.md)
+[Scans](usage/scans.md)
 
-## On the Command Line Too
+## Scripts
 
-The same exe runs every operation from a terminal or a script:
+Every operation works from a terminal or a script as well:
 
 ```
 pdfkram merge out.pdf a.pdf b.pdf photo.jpg

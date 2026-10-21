@@ -23,8 +23,7 @@ public static class Native {
 
 $script:Root = [System.Windows.Automation.AutomationElement]
 
-# A plain white window behind PDFKram, so its rounded corners and edges show white instead of
-# whatever app is behind it
+# Sits behind PDFKram, so its rounded corners and shadow pick up a known color
 function Show-Backdrop {
     $form = New-Object System.Windows.Forms.Form
     $form.FormBorderStyle = 'None'
@@ -37,6 +36,14 @@ function Show-Backdrop {
     $form.Show()
     [System.Windows.Forms.Application]::DoEvents()
     return $form
+}
+
+# Repaints the backdrop in another color, and waits for the screen to show it
+function Set-BackdropColor($Form, [System.Drawing.Color]$Color) {
+    $Form.BackColor = $Color
+    $Form.Refresh()
+    [System.Windows.Forms.Application]::DoEvents()
+    Start-Sleep -Milliseconds 300
 }
 
 function Start-PdfKram([string]$Exe, [string[]]$Files) {

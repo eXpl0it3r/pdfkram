@@ -16,12 +16,12 @@ extra_css = ["assets/site.css"]
 nav = [
   { "Home" = "index.md" },
   { "Download" = "download.md" },
-  { "The Window" = [
-    "window/index.md",
-    { "Organize Pages" = "window/organize.md" },
-    { "Compress" = "window/compress.md" },
-    { "Save, Split and Export" = "window/save.md" },
-    { "Scans" = "window/scans.md" },
+  { "Usage" = [
+    "usage/index.md",
+    { "Organize Pages" = "usage/organize.md" },
+    { "Compress" = "usage/compress.md" },
+    { "Save, Split and Export" = "usage/save.md" },
+    { "Scans" = "usage/scans.md" },
   ] },
   { "Command Line" = "command-line.md" },
   { "About" = [

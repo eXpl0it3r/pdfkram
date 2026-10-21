@@ -1,9 +1,11 @@
-# The Window
+# Usage
 
-Run `pdfkram.exe` without arguments, or with files to open, and it shows its window. The pages of
+Run `pdfkram.exe` without arguments, or with files to open, and it shows its window. For the
+same operations in a terminal or a script, see the [command line](../command-line.md). The pages of
 every file you open show as thumbnails in one grid, in the order they'll be saved in.
 
-![The window with Spinoff 1999 and the Apollo 11 press kit open, 347 pages from 2 files, the command bar above the pages](../assets/screenshots/window.png)
+![The window with Spinoff 1999 and the Apollo 11 press kit open, 347 pages from 2 files, the command bar above the pages](../assets/screenshots/window-light.png#only-light)
+![The window with Spinoff 1999 and the Apollo 11 press kit open, 347 pages from 2 files, the command bar above the pages](../assets/screenshots/window-dark.png#only-dark)
 
 ## Opening Files
 

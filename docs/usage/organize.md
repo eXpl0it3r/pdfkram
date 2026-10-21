@@ -2,8 +2,8 @@
 
 ## Reorder
 
-Drag a page to where it belongs. The gap opens where it will go, and dragging close to the top or
-the bottom of the window scrolls.
+Drag a page to where it belongs. A gap opens where it will go, and the view scrolls when you drag
+close to the top or the bottom of the window.
 
 ## Rotate, Delete, Duplicate
 
@@ -21,13 +21,15 @@ as that page. **Add > Blank page** puts one at the end, as large as the last pag
 ## Copy a Page as an Image
 
 **Copy as image** in a page's context menu, or ++ctrl+c++, puts the page on the clipboard as a
-picture, at about 200 DPI for a letter or A4 page. Paste it into a mail, a chat or a document.
+picture, at about 200 DPI for a letter or A4 page. From there you can paste it into a mail, a chat
+or a document.
 
 ## Look at a Page Up Close
 
 Double-click a page, or press ++enter++, to see it large.
 
-![The page view showing page 9 of Spinoff 1999, with buttons to page through and zoom](../assets/screenshots/page-view.png)
+![The page view showing page 9 of Spinoff 1999, with buttons to page through and zoom](../assets/screenshots/page-view-light.png#only-light)
+![The page view showing page 9 of Spinoff 1999, with buttons to page through and zoom](../assets/screenshots/page-view-dark.png#only-dark)
 
 | To | Use |
 |---|---|
@@ -37,11 +39,22 @@ Double-click a page, or press ++enter++, to see it large.
 
 ## Thumbnail Size
 
-The slider in the status bar makes the thumbnails larger or smaller, and so do ++ctrl++ and the
-mouse wheel and ++ctrl+plus++ and ++ctrl+minus++ on the keypad.
+The slider in the status bar makes the thumbnails larger or smaller. You can also change their
+size with:
+
+- ++ctrl++ and the mouse wheel
+- ++ctrl+plus++ and ++ctrl+minus++ on the keypad
 
 ## Undo and Redo
 
 **Undo** (++ctrl+z++) and **Redo** (++ctrl+y++) take back and redo any change to the pages:
-reordering, rotating, deleting, duplicating, adding, straightening and compression settings
-alike. It goes back up to 100 steps and starts over when Open loads other files.
+
+- reordering
+- rotating
+- deleting
+- duplicating
+- adding
+- straightening
+- compression settings
+
+Undo goes back up to 100 steps, and its history starts over when Open loads other files.

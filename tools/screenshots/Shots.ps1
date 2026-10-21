@@ -40,7 +40,9 @@ function Select-Pages($Window, [string]$Stem, [int[]]$Numbers) {
     }
 }
 
-# Runs one shot: starts PDFKram with the files, lets it render, does the steps and captures
+# Runs one shot: starts PDFKram with the files, lets it render, does the steps and captures it
+# twice, over white as <name>-light.png and over black as <name>-dark.png, for the website's light
+# and dark theme. PDFKram itself follows the system's theme.
 function Shot([string]$Name, [string[]]$Files, [scriptblock]$Steps, [int]$Width = 1280, [int]$Height = 820, [int]$Settle = 4) {
     if ($Only.Count -gt 0 -and $Only -notcontains $Name) { return }
     $backdrop = Show-Backdrop
@@ -52,7 +54,9 @@ function Shot([string]$Name, [string[]]$Files, [scriptblock]$Steps, [int]$Width 
         $w = Get-Window $p
         if ($Steps) { & $Steps $w }
         Start-Sleep -Seconds 2
-        Save-Shot $p (Join-Path $Out "$Name.png")
+        Save-Shot $p (Join-Path $Out "$Name-light.png")
+        Set-BackdropColor $backdrop ([System.Drawing.Color]::Black)
+        Save-Shot $p (Join-Path $Out "$Name-dark.png")
         "shot $Name"
     } finally {
         Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue

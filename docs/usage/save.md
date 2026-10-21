@@ -5,7 +5,8 @@ where, and writes a new PDF from it.
 
 ## The Save Menu
 
-![The Save menu open over the pages](../assets/screenshots/save-menu.png)
+![The Save menu open over the pages](../assets/screenshots/save-menu-light.png#only-light)
+![The Save menu open over the pages](../assets/screenshots/save-menu-dark.png#only-dark)
 
 | Item | Does |
 |---|---|
@@ -20,14 +21,15 @@ Fast web view and Leave out metadata stay ticked until you untick them, for ever
 
 ## Split Into Separate Files
 
-![The split dialog for Spinoff 1999, set to split at the bookmarks into 9 files](../assets/screenshots/split-dialog.png)
+![The split dialog for Spinoff 1999, set to split at the bookmarks into 9 files](../assets/screenshots/split-dialog-light.png#only-light)
+![The split dialog for Spinoff 1999, set to split at the bookmarks into 9 files](../assets/screenshots/split-dialog-dark.png#only-dark)
 
 The dialog splits the pages in one of three ways, then asks for the folder to write the parts to:
 
 - **Every few pages**, like every 10 pages
 - **By page ranges**, one file per range, like `1-3,4-9,10-`
-- **At the bookmarks**, one file per top-level bookmark, named after it. It shows only for files
-  with bookmarks, and tells how many files it makes.
+- **At the bookmarks**, one file per top-level bookmark, named after it. This option only shows
+  for files with bookmarks and tells you how many files it makes.
 
 ## What Comes Along
 

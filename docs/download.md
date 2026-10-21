@@ -1,3 +1,9 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
 # Download
 
 [Download the latest release](https://github.com/eXpl0it3r/pdfkram/releases/latest){ .md-button .md-button--primary }
