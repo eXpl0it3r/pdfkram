@@ -1,0 +1,71 @@
+name: CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: ${{ matrix.platform.name }}
+    runs-on: ${{ matrix.platform.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+        - { name: Windows MSVC, os: windows-2025 }
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Set Up MSVC Environment
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+
+    # The three NASA documents the corpus tests run on, about 57 MB from ntrs.nasa.gov. The list
+    # and their hashes are in FetchCorpus.cmake, so a change there downloads them again.
+    - name: Cache Test Corpus
+      uses: actions/cache@v6
+      with:
+        path: corpus
+        key: corpus-${{ hashFiles('tests/corpus/FetchCorpus.cmake') }}
+
+    - name: Configure CMake
+      run: cmake --preset msvc "-DPDFKRAM_CORPUS_DIR=$GITHUB_WORKSPACE/corpus"
+
+    - name: Build Debug
+      run: cmake --build --preset msvc-debug
+
+    # The corpus tests take minutes on the scans in Debug, so Debug runs only the unit tests
+    - name: Test Debug
+      run: ctest --preset msvc-debug -L "^pdfkram$"
+
+    - name: Build Release
+      run: cmake --build --preset msvc-release
+
+    - name: Test Release
+      run: ctest --preset msvc-release
+
+    - name: Package
+      working-directory: out/build/msvc
+      run: cpack -C Release
+
+    - name: Upload Package
+      uses: actions/upload-artifact@v7
+      with:
+        path: out/build/msvc/PDFKram-*-win-x64.zip
+        archive: false
+        if-no-files-found: error

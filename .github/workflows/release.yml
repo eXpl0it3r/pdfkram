@@ -1,0 +1,73 @@
+name: Release
+
+# A pushed tag v<version> builds and tests that commit, packs the zip and creates a draft release
+# with it. The notes get written on GitHub before publishing the draft.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: ${{ matrix.platform.name }}
+    runs-on: ${{ matrix.platform.os }}
+
+    strategy:
+      matrix:
+        platform:
+        - { name: Windows MSVC, os: windows-2025 }
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    # Fails before the build when the tag doesn't match project(VERSION)
+    - name: Check Tag
+      run: |
+        version=$(sed -n 's/^project(PDFKram VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
+        if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME doesn't match the project version $version"
+          exit 1
+        fi
+
+    - name: Set Up MSVC Environment
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+
+    - name: Cache Test Corpus
+      uses: actions/cache@v6
+      with:
+        path: corpus
+        key: corpus-${{ hashFiles('tests/corpus/FetchCorpus.cmake') }}
+
+    - name: Configure CMake
+      run: cmake --preset msvc "-DPDFKRAM_CORPUS_DIR=$GITHUB_WORKSPACE/corpus"
+
+    - name: Build Release
+      run: cmake --build --preset msvc-release
+
+    - name: Test Release
+      run: ctest --preset msvc-release
+
+    - name: Package
+      working-directory: out/build/msvc
+      run: cpack -C Release
+
+    - name: Create Draft Release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: >
+        gh release create "$GITHUB_REF_NAME" out/build/msvc/PDFKram-*-win-x64.zip
+        --repo "$GITHUB_REPOSITORY" --draft --verify-tag
+        --title "PDFKram ${GITHUB_REF_NAME#v}"
+        --notes ""
