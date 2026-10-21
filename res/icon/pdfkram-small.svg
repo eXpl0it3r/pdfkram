@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- 20 and 24 px: one sheet behind, the page with two lines, the badge with swap arrows -->
+  <defs>
+    <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EE5A55"/>
+      <stop offset="1" stop-color="#C42B32"/>
+    </linearGradient>
+  </defs>
+  <rect x="4.5" y="0.5" width="10" height="12" rx="1.2" fill="#C3CAD3"/>
+  <path d="M2.2 2 H8.5 L11.5 5 V14 a1 1 0 0 1 -1 1 H2.2 a1 1 0 0 1 -1 -1 V3 a1 1 0 0 1 1 -1 Z" fill="#FFFFFF" stroke="#5F6B78" stroke-opacity="0.55" stroke-width="0.8"/>
+  <rect x="3" y="5" width="5" height="1.1" rx="0.5" fill="#8C97A4"/>
+  <rect x="3" y="7.2" width="3.4" height="1.1" rx="0.5" fill="#8C97A4"/>
+  <rect x="7" y="8" width="8.5" height="7.5" rx="1.6" fill="url(#badge)"/>
+  <path d="M8.6 10.4 H13" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M12.2 9 L14 10.4 L12.2 11.8 Z" fill="#FFFFFF"/>
+  <path d="M14 13.4 H9.6" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M10.4 12 L8.6 13.4 L10.4 14.8 Z" fill="#FFFFFF"/>
+</svg>
