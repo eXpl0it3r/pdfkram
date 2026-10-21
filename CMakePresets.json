@@ -33,11 +33,22 @@
     "testPresets": [
         {
             "name": "msvc-debug",
+            "description": "PDFKram's own tests; qpdf's need Perl and are left out",
             "configurePreset": "msvc",
             "configuration": "Debug",
             "output": {
                 "outputOnFailure": true
+            },
+            "filter": {
+                "include": {
+                    "label": "^(pdfkram|corpus)$"
+                }
             }
+        },
+        {
+            "name": "msvc-release",
+            "inherits": "msvc-debug",
+            "configuration": "Release"
         }
     ]
 }

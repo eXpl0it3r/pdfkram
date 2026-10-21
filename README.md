@@ -109,6 +109,18 @@ cmake --build --preset msvc-release && cd out/build/msvc && cpack -C Release
 The last line packs `pdfkram.exe` with the third-party notices into a zip. The exe needs nothing
 but Windows.
 
+The test presets run two sets of tests:
+
+- `pdfkram_tests`, labeled `pdfkram`, tests the parts on small PDFs it makes itself and needs
+  nothing else (`ctest --preset msvc-debug -L ^pdfkram$` runs only these)
+- `pdfkram_corpus_tests`, labeled `corpus`, runs `pdfkram.exe` on three NASA documents from the
+  [NASA Technical Reports Server](https://ntrs.nasa.gov): the Apollo 11 press kit (black and
+  white scans), Spinoff 1999 (typeset, with bookmarks and links) and Spinoff 1993 (color scans).
+  The first run downloads them, about 57 MB, into `PDFKRAM_CORPUS_DIR` (`out/build/msvc/corpus`
+  by default) and checks their SHA-256. The scans take a few minutes in Debug, seconds in Release.
+
+A bare `ctest` would also run qpdf's own tests, which need Perl, so use the presets.
+
 Every dependency is fetched with FetchContent at configure time:
 
 - [PDFium](https://pdfium.googlesource.com/pdfium/) renders pages and reads images, as the static
