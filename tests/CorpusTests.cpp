@@ -555,6 +555,19 @@ TEST_CASE("compress shrinks the images of each kind of scan", "[corpus][compress
         CHECK(image_filters(output.path()).contains("/JBIG2Decode"));
         CHECK(passes_check(output.path()));
     }
+    SECTION("grayscale photos stored through a palette, scaled down as JPEG")
+    {
+        // Pages 9, 11 and 13 of the press kit are halftone photos, 8 bit indexes into a gray palette
+        const TempPath part("part.pdf");
+        const TempPath output("photos.pdf");
+        run({L"pages", w(ApolloPressKit), L"9,11,13", w(part.path())});
+        const std::string printed = run({L"compress", w(part.path()), w(output.path())});
+        CHECK(printed.find("Shrank 3 of 3 images") != std::string::npos);
+
+        CHECK(fs::file_size(output.path()) < fs::file_size(part.path()) / 2);
+        CHECK(image_filters(output.path()) == std::map<std::string, int>{{"/DCTDecode", 3}});
+        CHECK(passes_check(output.path()));
+    }
     SECTION("photos scaled down and stored as JPEG")
     {
         const TempPath output("smaller.pdf");

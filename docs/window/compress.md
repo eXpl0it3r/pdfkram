@@ -43,13 +43,18 @@ with the command line:
 | Document | Settings | Before | After |
 |---|---|---|---|
 | Spinoff 1993, 146 pages scanned in color at 150 DPI | Black and white | 24.8 MB | 4.9 MB (20 %) |
-| | 100 DPI | 24.8 MB | 17.9 MB (72 %) |
+| | 100 DPI | 24.8 MB | 15.1 MB (61 %) |
 | | Sharp text over a smaller background | 24.8 MB | 22.6 MB (91 %) |
-| Spinoff 1999, 93 pages typeset with photos | 100 DPI, quality 60 | 4.1 MB | 3.1 MB (75 %) |
-| | The defaults, 150 DPI and quality 75 | 4.1 MB | 3.9 MB (94 %) |
-| Apollo 11 press kit, 254 pages scanned black and white | any | 28.0 MB | unchanged |
+| Spinoff 1999, 93 pages typeset with photos | 100 DPI, quality 60 | 4.1 MB | 3.0 MB (74 %) |
+| | The defaults, 150 DPI and quality 75 | 4.1 MB | 3.8 MB (93 %) |
+| Apollo 11 press kit, 254 pages scanned black and white, 16 of them photos in gray | The defaults | 28.0 MB | 17.3 MB (62 %) |
+| | 100 DPI | 28.0 MB | 15.2 MB (54 %) |
 
-Images that are black and white already (CCITT, as many office scanners store them) and images
-below the resolution stay as they are, so a file of those doesn't get smaller.
+The press kit's text pages are black and white already (CCITT, as many office scanners store
+them) and stay as they are, so all of its savings come from the 16 photo pages.
+
+A JPEG never gets encoded again at a higher quality than it had, since that only makes it larger.
+Turning a color scan gray saves little when its colors were stored at a lower resolution than its
+brightness, as most scanners do: on Spinoff 1993, about a tenth at best.
 
 The same settings are on the command line as [`pdfkram compress`](../command-line.md#compress).

@@ -169,6 +169,66 @@ int jpeg_components(QPDFObjectHandle color_space)
     return 0;
 }
 
+// The colors of an indexed color space over gray or RGB, `components` bytes each
+struct Palette
+{
+    int         components = 0;
+    std::string colors;
+};
+
+std::optional<Palette> indexed_palette(QPDFObjectHandle color_space)
+{
+    if (!color_space.isArray() || color_space.getArrayNItems() != 4 || !color_space.getArrayItem(0).isNameAndEquals("/Indexed"))
+        return std::nullopt;
+    const int        components = jpeg_components(color_space.getArrayItem(1));
+    QPDFObjectHandle highest    = color_space.getArrayItem(2);
+    if (components == 0 || !highest.isInteger() || highest.getIntValue() < 0 || highest.getIntValue() > 255)
+        return std::nullopt;
+    const std::size_t size = static_cast<std::size_t>(highest.getIntValue() + 1) * components;
+
+    Palette          palette{.components = components};
+    QPDFObjectHandle lookup = color_space.getArrayItem(3);
+    if (lookup.isString())
+        palette.colors = lookup.getStringValue();
+    else if (lookup.isStream())
+    {
+        try
+        {
+            const std::shared_ptr<Buffer> data = lookup.getStreamData(qpdf_dl_generalized);
+            palette.colors.assign(reinterpret_cast<const char*>(data->getBuffer()), data->getSize());
+        } catch (const std::exception&)
+        {
+            return std::nullopt;
+        }
+    }
+    if (palette.colors.size() < size)
+        return std::nullopt;
+    palette.colors.resize(size);
+    return palette;
+}
+
+// Rows of `indexes` are padded to whole bytes. An index past the palette takes its last color.
+RasterImage expand_palette(const Palette& palette, const std::uint8_t* indexes, int width, int height, int bits)
+{
+    RasterImage       image{.width = width, .height = height, .components = palette.components, .bits = 8};
+    const std::size_t colors = palette.colors.size() / static_cast<std::size_t>(palette.components);
+    const std::size_t stride = (static_cast<std::size_t>(width) * bits + 7) / 8;
+    const int         mask   = (1 << bits) - 1;
+    image.pixels.resize(image.stride() * static_cast<std::size_t>(height));
+    for (int y = 0; y < height; ++y)
+    {
+        const std::uint8_t* row = indexes + y * stride;
+        std::uint8_t*       out = &image.pixels[y * image.stride()];
+        for (int x = 0; x < width; ++x)
+        {
+            const std::size_t bit   = static_cast<std::size_t>(x) * bits;
+            const std::size_t index = std::min<std::size_t>((row[bit / 8] >> (8 - bits - bit % 8)) & mask, colors - 1);
+            std::memcpy(out + x * palette.components, palette.colors.data() + index * palette.components, palette.components);
+        }
+    }
+    return image;
+}
+
 std::vector<std::string> filters(QPDFObjectHandle dict)
 {
     std::vector<std::string> names;
@@ -194,6 +254,14 @@ ImageUse describe(QPDFObjectHandle image, const Placement& placement)
     if (dict.getKey("/BitsPerComponent").isInteger())
         use.bits = static_cast<int>(dict.getKey("/BitsPerComponent").getIntValue());
     use.components = jpeg_components(dict.getKey("/ColorSpace"));
+    if (use.components == 0)
+    {
+        if (const std::optional<Palette> palette = indexed_palette(dict.getKey("/ColorSpace")))
+        {
+            use.components = palette->components;
+            use.indexed    = true;
+        }
+    }
     use.bytes      = static_cast<std::uint64_t>(dict.getKey("/Length").isInteger() ? dict.getKey("/Length").getIntValue() : 0);
     if (use.bytes == 0)
     {
@@ -219,8 +287,10 @@ ImageUse describe(QPDFObjectHandle image, const Placement& placement)
 
     const bool mask = dict.getKey("/ImageMask").isBool() && dict.getKey("/ImageMask").getBoolValue();
     use.masked      = dict.hasKey("/Mask") || dict.hasKey("/SMask");
-    use.supported   = decodable && !mask && !(dict.hasKey("/Mask") && dict.getKey("/Mask").isArray()) && !dict.hasKey("/Decode") &&
-                    use.width > 0 && use.height > 0 && use.components != 0 && (use.bits == 8 || (use.bits == 1 && use.components == 1));
+    const bool depth = use.indexed ? use.bits == 1 || use.bits == 2 || use.bits == 4 || use.bits == 8
+                                   : use.bits == 8 || (use.bits == 1 && use.components == 1);
+    use.supported    = decodable && !mask && !(dict.hasKey("/Mask") && dict.getKey("/Mask").isArray()) && !dict.hasKey("/Decode") &&
+                    use.width > 0 && use.height > 0 && use.components != 0 && depth;
     return use;
 }
 
@@ -304,11 +374,27 @@ bool compress_image(QPDFObjectHandle image, const ImageUse& use, CompressOptions
     {
         return false;
     }
-    RasterImage pixels{.width = use.width, .height = use.height, .components = use.components, .bits = use.bits};
-    if (decoded->getSize() < pixels.stride() * static_cast<std::size_t>(use.height))
-        return false;
-    pixels.pixels.assign(decoded->getBuffer(), decoded->getBuffer() + pixels.stride() * static_cast<std::size_t>(use.height));
-    const std::size_t raw_size = image.getRawStreamData()->getSize();
+    RasterImage pixels;
+    if (use.indexed)
+    {
+        const std::optional<Palette> palette = indexed_palette(image.getDict().getKey("/ColorSpace"));
+        const std::size_t            stride  = (static_cast<std::size_t>(use.width) * use.bits + 7) / 8;
+        if (!palette || decoded->getSize() < stride * static_cast<std::size_t>(use.height))
+            return false;
+        pixels = expand_palette(*palette, decoded->getBuffer(), use.width, use.height, use.bits);
+    }
+    else
+    {
+        pixels = RasterImage{.width = use.width, .height = use.height, .components = use.components, .bits = use.bits};
+        if (decoded->getSize() < pixels.stride() * static_cast<std::size_t>(use.height))
+            return false;
+        pixels.pixels.assign(decoded->getBuffer(), decoded->getBuffer() + pixels.stride() * static_cast<std::size_t>(use.height));
+    }
+    const std::shared_ptr<Buffer> raw      = image.getRawStreamData();
+    const std::size_t             raw_size = raw->getSize();
+    // A JPEG encoded again at a higher quality than it had only gets larger, without looking better
+    const std::optional<int> source_quality =
+        use.filter == "JPEG" && filters(image.getDict()).size() == 1 ? jpeg_quality({raw->getBuffer(), raw_size}) : std::nullopt;
 
     if (action == ImageAction::Separate)
     {
@@ -331,7 +417,21 @@ bool compress_image(QPDFObjectHandle image, const ImageUse& use, CompressOptions
     if (action == ImageAction::Bilevel)
         pixels = to_bilevel(pixels);
 
-    const std::vector<std::uint8_t> data = bilevel ? encode_jbig2(pixels) : encode_jpeg(pixels, options.jpeg_quality);
+    std::vector<std::uint8_t> data = bilevel ? encode_jbig2(pixels) : encode_jpeg(pixels, options.jpeg_quality);
+    if (!bilevel && source_quality)
+    {
+        // The encoder's quality scale isn't libjpeg's, so measure the result and come down by the
+        // difference
+        int quality = options.jpeg_quality;
+        for (int attempt = 0; attempt < 3; ++attempt)
+        {
+            const std::optional<int> written = jpeg_quality(data);
+            if (!written || *written <= *source_quality || quality <= 1)
+                break;
+            quality = std::max(1, quality - (*written - *source_quality));
+            data    = encode_jpeg(pixels, quality);
+        }
+    }
     // A JPEG at its size has to save a fifth to be worth the lower quality
     const std::size_t limit = action == ImageAction::Recompress ? raw_size * 4 / 5 : raw_size;
     if (data.size() >= limit)
@@ -345,6 +445,8 @@ bool compress_image(QPDFObjectHandle image, const ImageUse& use, CompressOptions
     dict.replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(pixels.bits));
     if (make_gray || bilevel)
         dict.replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceGray"));
+    else if (use.indexed) // the colors themselves now, not indexes into the palette
+        dict.replaceKey("/ColorSpace", QPDFObjectHandle::newName(pixels.components == 1 ? "/DeviceGray" : "/DeviceRGB"));
     dict.removeKey("/DecodeParms");
 
     stats.bytes_before += raw_size;
@@ -378,7 +480,8 @@ constexpr double MinScanPixels = 1'000'000.0;
 
 double scale_factor(const ImageUse& use, const CompressOptions& options)
 {
-    if (use.bits != 8)
+    // Scaling would blur 1 bit images, and a palette gets expanded to 8 bit colors first
+    if (use.bits != 8 && !use.indexed)
         return 1.0;
     // Black and white needs more pixels than gray to keep text readable
     const double target = options.bilevel ? std::max(options.target_dpi, 300.0) : options.target_dpi;
@@ -389,7 +492,7 @@ ImageAction plan_image(const ImageUse& use, const CompressOptions& options)
 {
     if (!use.supported)
         return ImageAction::None;
-    if (use.bits == 1)
+    if (use.bits == 1 && !use.indexed)
         return options.jbig2 ? ImageAction::Jbig2 : ImageAction::None;
     if (options.bilevel)
         return ImageAction::Bilevel;

@@ -9,6 +9,7 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <format>
@@ -374,6 +375,63 @@ std::vector<std::uint8_t> encode_jpeg(const RasterImage& image, int quality)
     }
     return encode(GUID_ContainerFormatJpeg, GUID_WICPixelFormat24bppBGR, image.width, image.height, static_cast<UINT>(image.width * 3),
                   bgr, quality);
+}
+
+std::optional<int> jpeg_quality(std::span<const std::uint8_t> jpeg)
+{
+    // libjpeg's luminance table at quality 50 (any order: only the sum counts)
+    constexpr std::array<int, 64> Base{16, 11, 10, 16, 24,  40,  51,  61,  12, 12, 14, 19, 26,  58,  60,  55,
+                                       14, 13, 16, 24, 40,  57,  69,  56,  14, 17, 22, 29, 51,  87,  80,  62,
+                                       18, 22, 37, 56, 68,  109, 103, 77,  24, 35, 55, 64, 81,  104, 113, 92,
+                                       49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99};
+    if (jpeg.size() < 4 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
+        return std::nullopt;
+
+    std::size_t at = 2;
+    while (at + 4 <= jpeg.size())
+    {
+        if (jpeg[at] != 0xFF)
+            return std::nullopt;
+        const std::uint8_t marker = jpeg[at + 1];
+        if (marker == 0xD8 || (marker >= 0xD0 && marker <= 0xD7) || marker == 0x01 || marker == 0xFF)
+        {
+            at += marker == 0xFF ? 1 : 2;
+            continue;
+        }
+        if (marker == 0xDA || marker == 0xD9) // the image data starts, no table came first
+            return std::nullopt;
+        const std::size_t length = (static_cast<std::size_t>(jpeg[at + 2]) << 8) | jpeg[at + 3];
+        if (length < 2 || at + 2 + length > jpeg.size())
+            return std::nullopt;
+        if (marker == 0xDB)
+        {
+            // One or more tables: a byte of precision (high nibble) and id (low nibble), then 64 values
+            for (std::size_t table = at + 4; table < at + 2 + length;)
+            {
+                const bool        wide = (jpeg[table] >> 4) != 0;
+                const int         id   = jpeg[table] & 0x0F;
+                const std::size_t size = wide ? 128 : 64;
+                if (table + 1 + size > at + 2 + length)
+                    return std::nullopt;
+                if (id == 0)
+                {
+                    long long sum = 0;
+                    for (std::size_t i = 0; i < 64; ++i)
+                        sum += wide ? (jpeg[table + 1 + 2 * i] << 8) | jpeg[table + 2 + 2 * i] : jpeg[table + 1 + i];
+                    long long base = 0;
+                    for (int value : Base)
+                        base += value;
+                    // libjpeg scales the base table by 5000 / quality below 50 and by 200 - 2 * quality above
+                    const double scale   = 100.0 * static_cast<double>(sum) / static_cast<double>(base);
+                    const double quality = scale <= 100.0 ? (200.0 - scale) / 2.0 : 5000.0 / scale;
+                    return std::clamp(static_cast<int>(std::lround(quality)), 1, 100);
+                }
+                table += 1 + size;
+            }
+        }
+        at += 2 + length;
+    }
+    return std::nullopt;
 }
 
 RasterImage resize_image(const RasterImage& image, int width, int height)

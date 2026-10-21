@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -63,10 +64,14 @@ enum class ImageFormat
 /// Encodes gray or RGB pixels as JPEG, for putting into a PDF as they are
 [[nodiscard]] std::vector<std::uint8_t> encode_jpeg(const RasterImage& image, int quality);
 
+/// The quality from 1 to 100 a JPEG was saved at, estimated from its luminance table, nothing
+/// without one. Other encoders scale the table differently than libjpeg, so only compare the
+/// result with another estimate, not with a quality setting.
+[[nodiscard]] std::optional<int> jpeg_quality(std::span<const std::uint8_t> jpeg);
+
 /// Scales 8 bit gray or RGB pixels to a new size with an area-averaging filter
 [[nodiscard]] RasterImage resize_image(const RasterImage& image, int width, int height);
 
-/// Converts 8 bit RGB pixels to gray
 [[nodiscard]] RasterImage to_gray(const RasterImage& image);
 
 /// Turns an image clockwise in steps of 90 degrees

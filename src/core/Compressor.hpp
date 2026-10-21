@@ -27,6 +27,8 @@ struct ImageUse
     std::uint64_t bytes      = 0;     ///< Stored size
     bool          supported  = false; ///< Whether compressing can change it at all
     bool          masked     = false; ///< Has a mask or soft mask of its own
+    /// Stored as `bits` bit indexes into a palette of gray or RGB colors, `components` of them each
+    bool          indexed    = false;
     std::vector<std::size_t> pages;   ///< The pages it's drawn on, from 0
 };
 
@@ -85,15 +87,12 @@ struct CompressStats
     std::uint64_t bytes_after    = 0;
 };
 
-/// Shrinks the images used by the pages of `pdf`: scales down those placed at more than the target
-/// resolution (by how large they're drawn, not by their pixel count), and stores them as JPEG.
-/// JPEGs that don't need scaling only get re-encoded with `recompress_jpeg`, and only kept when
-/// that saves a fifth or more. Black and white images become JBIG2, which keeps every pixel, and
-/// with `bilevel` gray and color images get turned black and white first, at 300 DPI or more.
-/// With `mrc` scans get split into text and background (see separate_text()); one with next to
-/// no text gets what it would without. Keeps a new version only when it's smaller. Leaves alone what it can't safely change: images
-/// with color key masks or a Decode array, Indexed, CMYK and Lab colors, 2, 4 and 16 bit images,
-/// stencil masks, and JBIG2, CCITT and JPEG 2000 data.
+/// Shrinks the images drawn on the pages of `pdf`, keeping a new version only when it's smaller.
+/// The resolution counts by how large an image is drawn, not by its pixels, and `bilevel` keeps at
+/// least 300 DPI. A scan with next to no text gets what it would without `mrc`. Leaves alone what
+/// it can't safely change: color key masks, Decode arrays, CMYK and Lab colors, palettes over
+/// those, 16 bit and unpaletted 2 and 4 bit images, stencil masks, and JBIG2, CCITT and JPEG 2000
+/// data.
 CompressStats compress_images(QPDF& pdf, const CompressOptions& options, const ProgressHandler& progress = {});
 
 /// compress_images() with settings for each page of `pdf`, in page order: every image gets its
