@@ -7,11 +7,11 @@ set(FETCHCONTENT_QUIET ON)
 # PDFium: the static builds from eXpl0it3r/pdfium-static, /MT for release configurations and
 # /MTd with iterator debugging for Debug
 # ---------------------------------------------------------------------------
-set(PDFKRAM_PDFIUM_RELEASE "https://github.com/eXpl0it3r/pdfium-static/releases/download/chromium%2F8107")
+set(PDFKRAM_PDFIUM_RELEASE "https://github.com/eXpl0it3r/pdfium-static/releases/download/chromium%2F8125")
 set(PDFKRAM_PDFIUM_URL "${PDFKRAM_PDFIUM_RELEASE}/pdfium-win-x64-static-mt.zip" CACHE STRING "URL of the release package")
-set(PDFKRAM_PDFIUM_SHA256 6865944e56373f9d121383075f00eb592660e8e8fc75b1874fb797b5a6f8c58f CACHE STRING "SHA256 of the release package")
+set(PDFKRAM_PDFIUM_SHA256 513e47350b0819a359528ffb98ac8c907b46f86745736fb1bc74aaa47e3c6e7b CACHE STRING "SHA256 of the release package")
 set(PDFKRAM_PDFIUM_DEBUG_URL "${PDFKRAM_PDFIUM_RELEASE}/pdfium-win-x64-static-mtd.zip" CACHE STRING "URL of the debug package")
-set(PDFKRAM_PDFIUM_DEBUG_SHA256 d42de6544204d97163ef637aaef7c6b8d9698f1d816824d757d8d44ed6ed33dd CACHE STRING "SHA256 of the debug package")
+set(PDFKRAM_PDFIUM_DEBUG_SHA256 7ccae3c84a529dc1f2066fafdd735dfc42f23b95801a58dcf367e9f01f33059d CACHE STRING "SHA256 of the debug package")
 set(PDFKRAM_PDFIUM_ARCHIVE "" CACHE PATH "A local release package (zip or folder), used instead of the download")
 set(PDFKRAM_PDFIUM_DEBUG_ARCHIVE "" CACHE PATH "A local debug package (zip or folder), used instead of the download")
 
