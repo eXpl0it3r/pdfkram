@@ -38,14 +38,21 @@ The test presets run two sets of tests:
   `PDFKRAM_CORPUS_DIR` (`out/build/msvc/corpus` by default) and checks their SHA-256. The scans
   take a few minutes in Debug and seconds in Release.
 
-Keep in mind, a bare `ctest` also runs the tests qpdf registers, which need Perl. Use the presets.
+Keep in mind, a bare `ctest` also runs the tests qpdf registers, which need Perl. Use the presets
+instead.
 
 ## Screenshots
 
 The screenshots on this site come from `tools/screenshots/Shots.ps1`. It starts a Release build of
 PDFKram with the test documents, drives it into each state through UI Automation and captures its
-window twice, over white for this site's light theme and over black for its dark theme, into
-`docs/assets/screenshots/` as `<name>-light.png` and `<name>-dark.png`. PDFKram itself follows the
-system's theme. Windows open on the screen for about two minutes, so leave the mouse and keyboard
-alone while it runs. Your own settings move aside meanwhile, so the dialogs show the defaults, and
-come back afterwards.
+window twice into `docs/assets/screenshots/`:
+
+- `<name>-light.png` over white, for this site's light theme
+- `<name>-dark.png` over black, for its dark theme
+
+With `-Language de`, PDFKram shows its German interface and the shots for the German pages are
+named `<name>-de-light.png` and `<name>-de-dark.png`. PDFKram itself follows the system's theme.
+
+Windows open on the screen for about two minutes, so leave the mouse and keyboard alone while the
+script runs. Your own settings are moved aside in the meantime, so the dialogs show the defaults,
+and put back afterwards.

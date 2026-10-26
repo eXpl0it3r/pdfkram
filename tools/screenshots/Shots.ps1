@@ -4,15 +4,29 @@
 #
 #   pwsh -File tools/screenshots/Shots.ps1                 all shots
 #   pwsh -File tools/screenshots/Shots.ps1 -Only home      only some
+#   pwsh -File tools/screenshots/Shots.ps1 -Language de    the German site's, as <name>-de-light.png
 #
 # Needs a Release build and the documents the corpus tests download (ctest --preset msvc-release).
 param(
     [string]$Exe    = "$PSScriptRoot\..\..\out\build\msvc\bin\Release\pdfkram.exe",
     [string]$Corpus = "$PSScriptRoot\..\..\out\build\msvc\corpus",
     [string]$Out    = "$PSScriptRoot\..\..\docs\assets\screenshots",
-    [string[]]$Only = @())
+    [string[]]$Only = @(),
+    [ValidateSet("en", "de")][string]$Language = "en")
 . "$PSScriptRoot\Uia.ps1"
 New-Item -ItemType Directory -Force $Out | Out-Null
+
+# The steps find buttons and menu items by the name they show, which depends on the language. The
+# German labels are longer and need a wider window, or Scans moves into the command bar's … menu.
+$Suffix       = if ($Language -eq "de") { "-de" } else { "" }
+$DefaultWidth = if ($Language -eq "de") { 1400 } else { 1280 }
+$Text = if ($Language -eq "de") {
+    @{ Compress = "Komprimieren"; Save = "Speichern"; Scans = "Scans"
+       Split = "In einzelne Dateien aufteilen…"; Straighten = "Gerade richten und zuschneiden" }
+} else {
+    @{ Compress = "Compress"; Save = "Save"; Scans = "Scans"
+       Split = "Split into separate files…"; Straighten = "Straighten and crop" }
+}
 
 # PDFKram asks Windows for %APPDATA% (SHGetKnownFolderPath), so to show the defaults, the user's
 # settings move aside for the run and come back afterwards. A copy stays in %TEMP%.
@@ -40,12 +54,15 @@ function Select-Pages($Window, [string]$Stem, [int[]]$Numbers) {
     }
 }
 
-# Runs one shot: starts PDFKram with the files, lets it render, does the steps and captures it
-# twice, over white as <name>-light.png and over black as <name>-dark.png, for the website's light
-# and dark theme. PDFKram itself follows the system's theme.
-function Shot([string]$Name, [string[]]$Files, [scriptblock]$Steps, [int]$Width = 1280, [int]$Height = 820, [int]$Settle = 4) {
+# Captures over white as <name>-light.png and over black as <name>-dark.png, one per site theme
+function Shot([string]$Name, [string[]]$Files, [scriptblock]$Steps, [int]$Width = $DefaultWidth, [int]$Height = 820, [int]$Settle = 4) {
     if ($Only.Count -gt 0 -and $Only -notcontains $Name) { return }
+    New-Item -ItemType Directory -Force (Split-Path $Settings) | Out-Null
+    Set-Content $Settings "language=$Language" # everything else at its default
     $backdrop = Show-Backdrop
+    # The pointer goes to the screen's right edge, away from the window, or a page under it shows hovered
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($screen.Right - 1), ($screen.Top + $screen.Height / 2))
     $p = Start-PdfKram $Exe $Files
     $script:CurrentProcess = $p
     try {
@@ -54,9 +71,9 @@ function Shot([string]$Name, [string[]]$Files, [scriptblock]$Steps, [int]$Width 
         $w = Get-Window $p
         if ($Steps) { & $Steps $w }
         Start-Sleep -Seconds 2
-        Save-Shot $p (Join-Path $Out "$Name-light.png")
+        Save-Shot $p (Join-Path $Out "$Name$Suffix-light.png")
         Set-BackdropColor $backdrop ([System.Drawing.Color]::Black)
-        Save-Shot $p (Join-Path $Out "$Name-dark.png")
+        Save-Shot $p (Join-Path $Out "$Name$Suffix-dark.png")
         "shot $Name"
     } finally {
         Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
@@ -91,29 +108,24 @@ function Invoke-MenuItem($Process, [string]$Name) {
     throw "No menu item '$Name'"
 }
 
-# The compress dialog, a color scan as it is and as it would be
 Shot "compress-dialog" @($S1993) { param($w)
     Select-Pages $w "spinoff-1993" @(12)
-    Invoke-Named $w "Compress"
+    Invoke-Named $w $Text.Compress
     Start-Sleep -Seconds 5
 }
 
-# The Save menu
-Shot "save-menu" @($S1999) { param($w) Invoke-Named $w "Save" }
+Shot "save-menu" @($S1999) { param($w) Invoke-Named $w $Text.Save }
 
-# Split, at the bookmarks of a typeset document
 Shot "split-dialog" @($S1999) { param($w)
-    Invoke-Named $w "Save"
-    Invoke-MenuItem $script:CurrentProcess "Split into separate files…"
+    Invoke-Named $w $Text.Save
+    Invoke-MenuItem $script:CurrentProcess $Text.Split
 }
 
-# The Scans menu
-Shot "scans-menu" @($Apollo) { param($w) Invoke-Named $w "Scans" }
+Shot "scans-menu" @($Apollo) { param($w) Invoke-Named $w $Text.Scans }
 
-# Straighten and crop, done on the press kit
 Shot "straightened" @($Apollo) { param($w)
-    Invoke-Named $w "Scans"
-    Invoke-MenuItem $script:CurrentProcess "Straighten and crop"
+    Invoke-Named $w $Text.Scans
+    Invoke-MenuItem $script:CurrentProcess $Text.Straighten
     Start-Sleep -Seconds 20
 }
 

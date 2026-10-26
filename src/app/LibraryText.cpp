@@ -20,7 +20,7 @@ ui::Strings german()
     text.commands.share            = {"Teilen", "Die Auswahl teilen"};
     text.commands.save             = {"Speichern", "Die Änderungen speichern"};
     text.commands.open             = {"Öffnen", "Öffnen"};
-    text.commands.close            = {"Schließen", "Schließen"};
+    text.commands.close            = {"Schliessen", "Schliessen"};
     text.commands.pause            = {"Anhalten", "Anhalten"};
     text.commands.play             = {"Wiedergeben", "Wiedergeben"};
     text.commands.stop             = {"Beenden", "Beenden"};
@@ -46,12 +46,12 @@ ui::Strings german()
     text.keys.page_up   = "Bild auf";
     text.keys.page_down = "Bild ab";
 
-    text.common.close = "Schließen";
+    text.common.close = "Schliessen";
 
     text.window_frame.minimize = "Minimieren";
     text.window_frame.maximize = "Maximieren";
     text.window_frame.restore  = "Wiederherstellen";
-    text.window_frame.close    = "Schließen";
+    text.window_frame.close    = "Schliessen";
 
     text.text_menu.delete_repeated_word    = "Wiederholtes Wort löschen";
     text.text_menu.no_spelling_suggestions = "(Keine Vorschläge)";

@@ -1,6 +1,9 @@
 # PDFKram website: https://zensical.org
-# Build:   zensical build      (into site/)
+# Build:   zensical build      (into site/), then zensical build -f zensical.de.toml (into site/de/)
 # Preview: zensical serve      (http://localhost:8766)
+#
+# The English pages are in docs/, the German ones in docs/de/ with their own configuration,
+# zensical.de.toml. Keep the two in step: a page, a nav entry or a theme setting goes into both.
 
 [project]
 site_name = "PDFKram"
@@ -32,6 +35,7 @@ nav = [
 ]
 
 [project.theme]
+language = "en"
 logo = "assets/pdfkram-small.svg"
 favicon = "assets/pdfkram.ico"
 features = [
@@ -69,6 +73,14 @@ toggle.name = "Switch to system preference"
 
 [project.extra]
 generator = false               # no "Made with Zensical" in the footer
+alternate = [
+  { name = "English", link = "/", lang = "en" },
+  { name = "Deutsch", link = "/de/", lang = "de" },
+]
+
+# docs/de/ is the German site, built by zensical.de.toml
+[project.plugins.exclude]
+glob = ["de/*"]
 
 # Social cards: one preview image per page, for links shared on social media and in chats.
 [project.plugins.social]

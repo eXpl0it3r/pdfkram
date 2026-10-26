@@ -1,7 +1,7 @@
 name: Deploy Website
 
-# Builds the website with Zensical and uploads it to the Cloudflare Pages project "pdfkram",
-# served at https://pdfkram.com.
+# Builds the website with Zensical, the English pages and then the German ones into site/de/, and
+# uploads it to the Cloudflare Pages project "pdfkram", served at https://pdfkram.com.
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
     paths:
     - 'docs/**'
     - 'zensical.toml'
+    - 'zensical.de.toml'
     - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -55,7 +56,9 @@ jobs:
       run: python -m pip install "zensical==$ZENSICAL_VERSION"
 
     - name: Build Site
-      run: zensical build --strict
+      run: |
+        zensical build --strict
+        zensical build --strict -f zensical.de.toml
 
     - name: Deploy to Cloudflare Pages
       uses: cloudflare/wrangler-action@v4

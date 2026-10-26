@@ -1,0 +1,102 @@
+# PDFKram website in German, served at https://pdfkram.com/de/: https://zensical.org
+# Build:   zensical build -f zensical.de.toml      (into site/de/, after the English build)
+#
+# The pages are in docs/de/ and use the English site's assets in docs/assets/, as ../assets/, so
+# images only show in the built site/ folder (python -m http.server -d site), not in zensical serve.
+# Keep this in step with zensical.toml.
+
+[project]
+site_name = "PDFKram"
+site_description = "PDFs offline ordnen, umwandeln und komprimieren, in einer kleinen Windows-App."
+site_url = "https://pdfkram.com/de/"
+repo_url = "https://github.com/eXpl0it3r/pdfkram"
+repo_name = "eXpl0it3r/pdfkram"
+copyright = "Copyright &copy; 2026 Lukas D&uuml;rrenberger"
+docs_dir = "docs/de"
+site_dir = "site/de"
+dev_addr = "localhost:8767"
+extra_css = ["../assets/site.css"]
+nav = [
+  { "Start" = "index.md" },
+  { "Download" = "download.md" },
+  { "Bedienung" = [
+    "usage/index.md",
+    { "Seiten ordnen" = "usage/organize.md" },
+    { "Komprimieren" = "usage/compress.md" },
+    { "Speichern, aufteilen und exportieren" = "usage/save.md" },
+    { "Scans" = "usage/scans.md" },
+  ] },
+  { "Kommandozeile" = "command-line.md" },
+  { "Über" = [
+    "about/index.md",
+    { "Aus dem Quellcode bauen" = "about/building.md" },
+    { "Testdokumente" = "about/test-documents.md" },
+  ] },
+]
+
+[project.theme]
+language = "de"
+logo = "../assets/pdfkram-small.svg"
+favicon = "../assets/pdfkram.ico"
+features = [
+  "navigation.tabs",
+  "navigation.sections",
+  "navigation.indexes",
+  "navigation.top",
+  "navigation.footer",
+  "navigation.tracking",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "toc.follow",
+  "search.highlight",
+  "content.code.copy",
+  "content.tooltips",
+]
+
+# System preference first, then an explicit light and dark; the header toggle cycles them.
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Zum hellen Modus wechseln"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Zum dunklen Modus wechseln"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Zur Systemeinstellung wechseln"
+
+[project.extra]
+generator = false               # no "Made with Zensical" in the footer
+alternate = [
+  { name = "English", link = "/", lang = "en" },
+  { name = "Deutsch", link = "/de/", lang = "de" },
+]
+
+# Social cards: one preview image per page, for links shared on social media and in chats.
+[project.plugins.social]
+# The layout takes its colors from a palette primary, which this site doesn't set.
+cards_layout_options = { background_color = "#202020", color = "#FFFFFF" }
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/eXpl0it3r/pdfkram"
+name = "PDFKram auf GitHub"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.superfences = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
