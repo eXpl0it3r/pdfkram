@@ -336,8 +336,7 @@ ui::Spec MainWindow::build_content()
     };
     const auto has_selection = [](const std::vector<std::size_t>& selected) { return !selected.empty(); };
 
-    // Grouped by what they're for: files in and out, history, the pages, scans; selecting, the rarer
-    // page commands and the view in the overflow
+    // A new button goes into its group: files, history, pages, scans, or the overflow when it's rarely used
     ui::Spec commands = ui::CommandBar{
         .default_text_position = ui::CommandBarDefaultTextPosition::Right,
         .primary =
@@ -387,12 +386,12 @@ ui::Spec MainWindow::build_content()
                 ui::AppBarButton{.text = tr("Redo"), .icon = ui::Symbol::Redo,
                                  .shortcut = ui::KeyCombo{ui::Key::Y, ui::Ctrl}, .enabled = ui::bind(m_can_redo), .on_click = [this] { redo(); }},
                 ui::AppBarSeparator{},
-                ui::AppBarButton{.text = tr("Rotate left"), .icon = ui::IconGlyph{0xE7AD},
-                                 .shortcut = ui::KeyCombo{ui::Key::L, ui::Ctrl}, .on_click = [this] { rotate(targets(), -90); }},
-                ui::AppBarButton{.text = tr("Rotate right"), .icon = ui::Symbol::Rotate,
-                                 .shortcut = ui::KeyCombo{ui::Key::R, ui::Ctrl}, .on_click = [this] { rotate(targets(), 90); }},
+                ui::AppBarButton{.text = tr("Rotate left"), .icon = ui::IconGlyph{0xE7AD}, .shortcut = ui::KeyCombo{ui::Key::L, ui::Ctrl},
+                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { rotate(targets(), -90); }},
+                ui::AppBarButton{.text = tr("Rotate right"), .icon = ui::Symbol::Rotate, .shortcut = ui::KeyCombo{ui::Key::R, ui::Ctrl},
+                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { rotate(targets(), 90); }},
                 ui::AppBarButton{.text = tr("Delete"), .icon = ui::Symbol::Delete, .shortcut = ui::KeyCombo{ui::Key::Delete},
-                                 .on_click = [this] { remove(targets()); }},
+                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { remove(targets()); }},
                 ui::AppBarButton{.text = tr("Compress"), .icon = ui::IconGlyph{0xE73F}, .on_click = [this] { compress(); }},
                 ui::AppBarSeparator{},
                 menu_button(tr("Scans"), ui::Symbol::Scan,
@@ -404,11 +403,6 @@ ui::Spec MainWindow::build_content()
             },
         .secondary =
             {
-                ui::AppBarButton{.text = tr("Select all"), .icon = ui::Symbol::SelectAll, .shortcut = ui::KeyCombo{ui::Key::A, ui::Ctrl},
-                                 .on_click = [this] { m_grid->select_all(); }},
-                ui::AppBarButton{.text = tr("Select none"), .icon = ui::Symbol::ClearSelection,
-                                 .shortcut = ui::KeyCombo{ui::Key::A, ui::Ctrl + ui::Shift}, .on_click = [this] { m_grid->deselect_all(); }},
-                ui::AppBarSeparator{},
                 ui::AppBarButton{.text = tr("Larger thumbnails"), .icon = ui::Symbol::ZoomIn, .shortcut = ui::KeyCombo{ui::Key::Add, ui::Ctrl},
                                  .on_click = [this] { set_tile_size(m_tile_size.get() * ZoomStep); }},
                 ui::AppBarButton{.text = tr("Smaller thumbnails"), .icon = ui::Symbol::ZoomOut,
@@ -416,12 +410,13 @@ ui::Spec MainWindow::build_content()
                                  .on_click = [this] { set_tile_size(m_tile_size.get() / ZoomStep); }},
                 ui::AppBarSeparator{},
                 ui::AppBarButton{.text = tr("Copy as image"), .icon = ui::IconGlyph{0xE8B9}, .shortcut = ui::KeyCombo{ui::Key::C, ui::Ctrl},
+                                 .enabled = ui::bind(m_selection, has_selection),
                                  .on_click = [this] {
                                      if (const std::vector<std::size_t> selected = targets(); !selected.empty())
                                          copy_image(std::ranges::min(selected));
                                  }},
                 ui::AppBarButton{.text = tr("Duplicate"), .icon = ui::Symbol::Copy, .shortcut = ui::KeyCombo{ui::Key::D, ui::Ctrl},
-                                 .on_click = [this] { duplicate(targets()); }},
+                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { duplicate(targets()); }},
                 ui::AppBarButton{.text = tr("Remove all pages"), .on_click = [this] { remove_all(); }},
                 ui::AppBarSeparator{},
                 ui::AppBarButton{.text = trf("About {}", AppName), .icon = ui::Symbol::Help, .on_click = [this] { about(); }},
@@ -466,6 +461,42 @@ ui::Spec MainWindow::build_content()
             {
                 ui::Text{.text = tr("Drop PDFs or images here"), .role = ui::TextRole::Subtitle},
                 ui::Text{.text = tr("or use Open and Add above")},
+            },
+    };
+
+    ui::Spec selecting = ui::CommandBar{
+        .default_text_position = ui::CommandBarDefaultTextPosition::Right,
+        .background            = ui::colors::Transparent,
+        .primary =
+            {
+                ui::AppBarButton{.text = tr("Select all"), .icon = ui::IconGlyph{0xE8B3}, .shortcut = ui::KeyCombo{ui::Key::A, ui::Ctrl},
+                                 .enabled = ui::bind([](const std::vector<std::size_t>& selected,
+                                                        std::size_t pages) { return selected.size() < pages; },
+                                                     m_selection, m_pages.count()),
+                                 .on_click = [this] { m_grid->select_all(); }},
+                ui::AppBarButton{.text = tr("Select none"), .icon = ui::IconGlyph{0xE8E6},
+                                 .shortcut = ui::KeyCombo{ui::Key::A, ui::Ctrl + ui::Shift},
+                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { m_grid->deselect_all(); }},
+            },
+    };
+    ui::Spec selection_row = ui::Grid{
+        .columns = {ui::GridLength::fraction(), ui::GridLength::auto_()},
+        .margin  = ui::Edges{.left = 16.0f, .right = 4.0f},
+        // Nothing to select without pages, and the page view has its own bar
+        .visible = ui::bind([](std::size_t pages, bool viewing) { return pages > 0 && !viewing; }, m_pages.count(), m_viewing),
+        .content =
+            {
+                ui::Cell{.column = 0,
+                         .content = ui::Text{.text = ui::bind(
+                                                 [](const std::vector<std::size_t>& selected, std::size_t pages) {
+                                                     if (selected.empty())
+                                                         return tr("No pages selected");
+                                                     return trn(pages, "{1} of {0} page selected", "{1} of {0} pages selected",
+                                                                selected.size());
+                                                 },
+                                                 m_selection, m_pages.count()),
+                                             .vertical_alignment = ui::Alignment::Center}},
+                ui::Cell{.column = 1, .content = std::move(selecting)},
             },
     };
 
@@ -566,17 +597,18 @@ ui::Spec MainWindow::build_content()
     };
 
     std::unique_ptr<ui::Element> root = ui::Grid{
-        .rows = {ui::GridLength::auto_(), ui::GridLength::auto_(), ui::GridLength::fraction(), ui::GridLength::auto_()},
+        .rows = {ui::GridLength::auto_(), ui::GridLength::auto_(), ui::GridLength::auto_(), ui::GridLength::fraction(), ui::GridLength::auto_()},
         .content =
             {
                 ui::Cell{.row = 0, .content = std::move(commands)},
                 ui::Cell{.row = 1, .content = std::move(message)},
-                ui::Cell{.row = 2, .content = std::move(grid)},
-                ui::Cell{.row = 2, .content = std::move(empty)},
-                ui::Cell{.row = 2, .content = drop_band(true)},
-                ui::Cell{.row = 2, .content = drop_band(false)},
-                ui::Cell{.row = 2, .content = std::move(view)},
-                ui::Cell{.row = 3, .content = std::move(status)},
+                ui::Cell{.row = 2, .content = std::move(selection_row)},
+                ui::Cell{.row = 3, .content = std::move(grid)},
+                ui::Cell{.row = 3, .content = std::move(empty)},
+                ui::Cell{.row = 3, .content = drop_band(true)},
+                ui::Cell{.row = 3, .content = drop_band(false)},
+                ui::Cell{.row = 3, .content = std::move(view)},
+                ui::Cell{.row = 4, .content = std::move(status)},
             },
     }.build();
 

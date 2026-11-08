@@ -13,7 +13,7 @@ where the gap opens; the bands that show at the top and the bottom while draggin
 last. Every page shows as a thumbnail:
 
 - drag pages to reorder them, tick their check boxes to work on several at once, or use Select all
-  (Ctrl+A) and Select none (Ctrl+Shift+A) in the overflow menu
+  (Ctrl+A) and Select none (Ctrl+Shift+A) in the row above the pages
 - make the thumbnails larger or smaller with the slider in the status bar, Ctrl+wheel, or Ctrl and
   the keypad's + and -
 - rotate and delete pages from the command bar or the context menu; duplicate them from the context

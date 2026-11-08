@@ -29,15 +29,32 @@ every file you open show as thumbnails in one grid, in the order they'll be save
 | Compress | Set how the images of the selected pages, or all, get [compressed](compress.md) |
 | Scans | [Straighten and crop, find blank pages, interleave](scans.md) |
 
-The overflow menu (**…**) has Select all (++ctrl+a++), Select none (++ctrl+shift+a++), Duplicate
-(++ctrl+d++), Larger and Smaller thumbnails, Remove all pages and About, where you can pick the
-language and read the third-party notices.
+The overflow menu (**…**) has:
+
+- Duplicate (++ctrl+d++)
+- Larger and Smaller thumbnails
+- Remove all pages
+- About, where you can pick the language and read the third-party notices
 
 ## Selection
 
-Most commands work on the selected pages, or on all pages when nothing is selected. Tick the check
-boxes of the pages to select them.
+Tick the check boxes of the pages to select them. The row above the pages shows how many are
+selected and has Select all (++ctrl+a++) and Select none (++ctrl+shift+a++).
+
+These commands work on the selected pages and stay grayed out until you select some:
+
+- Rotate
+- Delete
+- Duplicate
+- Copy as image
+
+These work on the selected pages, or on all pages when nothing is selected:
+
+- Save
+- Export
+- Compress
+- the Scans commands
 
 ## Closing
 
-Closing the window with unsaved changes asks whether to save them first.
+If you close the window with unsaved changes, PDFKram asks whether to save them first.

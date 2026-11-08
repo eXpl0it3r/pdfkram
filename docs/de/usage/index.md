@@ -31,17 +31,35 @@ Reihenfolge, in der sie gespeichert werden.
 | Komprimieren | Einstellen, wie die Bilder der ausgewählten oder aller Seiten [komprimiert](compress.md) werden |
 | Scans | [Gerade richten und zuschneiden, leere Seiten finden, verschränken](scans.md) |
 
-Das Menü hinter **…** hat Alle auswählen (++"Strg"+a++), Auswahl aufheben
-(++"Strg"+"Umschalt"+a++), Duplizieren (++"Strg"+d++), Grössere und Kleinere Miniaturansichten,
-Alle Seiten entfernen und Über PDFKram, wo sich die Sprache wählen und die Hinweise zu verwendeter
-Software lesen lassen.
+Das Menü hinter **…** hat:
+
+- Duplizieren (++"Strg"+d++)
+- Grössere und Kleinere Miniaturansichten
+- Alle Seiten entfernen
+- Über PDFKram, wo sich die Sprache wählen und die Hinweise zu verwendeter Software lesen lassen
 
 ## Auswahl
 
-Die meisten Befehle wirken auf die ausgewählten Seiten, oder auf alle, wenn nichts ausgewählt ist.
-Um Seiten auszuwählen, ihre Kontrollkästchen anklicken.
+Seiten werden über ihre Kontrollkästchen ausgewählt. Die Zeile über den Seiten zeigt, wie viele
+ausgewählt sind, und hat Alle auswählen (++"Strg"+a++) und Auswahl aufheben
+(++"Strg"+"Umschalt"+a++).
+
+Diese Befehle wirken auf die ausgewählten Seiten und bleiben ausgegraut, bis Seiten ausgewählt
+sind:
+
+- Drehen
+- Löschen
+- Duplizieren
+- Als Bild kopieren
+
+Diese wirken auf die ausgewählten Seiten, oder auf alle, wenn nichts ausgewählt ist:
+
+- Speichern
+- Exportieren
+- Komprimieren
+- die Befehle unter Scans
 
 ## Schliessen
 
-Wer das Fenster mit ungespeicherten Änderungen schliesst, wird zuerst gefragt, ob sie gespeichert
-werden sollen.
+Beim Schliessen des Fensters mit ungespeicherten Änderungen fragt PDFKram zuerst, ob sie
+gespeichert werden sollen.
