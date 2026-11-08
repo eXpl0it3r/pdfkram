@@ -1,10 +1,10 @@
+#include <catch2/catch_test_macros.hpp>
+
 #include "TestPdf.hpp"
 
 #include "core/Pdfium.hpp"
 
-#include <catch2/catch_test_macros.hpp>
-
-#include <stdexcept>
+import std;
 
 TEST_CASE("PDFium loads a file written by qpdf", "[pdfium]")
 {

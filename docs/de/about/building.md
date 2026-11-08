@@ -1,7 +1,12 @@
 # Aus dem Quellcode bauen
 
-PDFKram braucht Windows, CMake 3.28 oder neuer und MSVC (Visual Studio 2022 oder neuer). Diese
-Befehle in einer Developer Command Prompt ausführen:
+Zum Bauen braucht PDFKram:
+
+- Windows
+- CMake 4.4
+- MSVC (Visual Studio 2022 17.6 oder neuer)
+
+Diese Befehle in einer Developer Command Prompt ausführen:
 
 ```
 cmake --preset msvc

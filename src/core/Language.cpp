@@ -3,8 +3,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-#include <unordered_map>
-#include <utility>
+import std;
 
 namespace pdfkram
 {

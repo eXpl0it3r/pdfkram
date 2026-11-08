@@ -10,7 +10,7 @@ add_executable(pdfkram_tests
     QpdfTests.cpp
     RendererTests.cpp)
 target_link_libraries(pdfkram_tests PRIVATE pdfkram_core Catch2::Catch2WithMain)
-pdfkram_set_warnings(pdfkram_tests)
+pdfkram_set_options(pdfkram_tests)
 
 include(Catch)
 # The labels tell PDFKram's tests from the ones qpdf registers, which need Perl: pdfkram for
@@ -25,7 +25,7 @@ target_compile_definitions(pdfkram_corpus_tests PRIVATE
     PDFKRAM_EXE="$<TARGET_FILE:pdfkram>"
     PDFKRAM_CORPUS_DIR="${PDFKRAM_CORPUS_DIR}")
 add_dependencies(pdfkram_corpus_tests pdfkram)
-pdfkram_set_warnings(pdfkram_corpus_tests)
+pdfkram_set_options(pdfkram_corpus_tests)
 
 add_test(NAME fetch_corpus COMMAND "${CMAKE_COMMAND}" "-DCORPUS_DIR=${PDFKRAM_CORPUS_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/corpus/FetchCorpus.cmake")
 set_tests_properties(fetch_corpus PROPERTIES FIXTURES_SETUP corpus LABELS corpus)

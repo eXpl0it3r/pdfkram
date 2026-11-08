@@ -1,16 +1,12 @@
 #pragma once
 
-#include "core/Utf8.hpp"
-
 #include <qpdf/QPDF.hh>
 #include <qpdf/QPDFPageDocumentHelper.hh>
 #include <qpdf/QPDFWriter.hh>
 
-#include <atomic>
-#include <filesystem>
-#include <format>
-#include <string>
-#include <vector>
+#include "core/Utf8.hpp"
+
+import std;
 
 namespace pdfkram::test
 {

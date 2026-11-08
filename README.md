@@ -96,7 +96,7 @@ that writes a PDF also takes `--web` for fast web view and `--no-metadata`.
 
 ## Building
 
-Needs Windows, CMake 3.28+ and MSVC (Visual Studio 2022 or newer). Run from a Developer Command
+Needs Windows, CMake 4.4 and MSVC (Visual Studio 2022 17.6 or newer). Run from a Developer Command
 Prompt:
 
 ```

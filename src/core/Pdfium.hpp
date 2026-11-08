@@ -6,8 +6,7 @@
 #endif
 #include <fpdfview.h>
 
-#include <filesystem>
-#include <memory>
+import std;
 
 namespace pdfkram
 {

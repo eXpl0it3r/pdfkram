@@ -1,13 +1,13 @@
 #include "app/App.hpp"
 #include "cli/Cli.hpp"
 
-#include <winui/core/CommandLine.hpp>
-#include <winui/core/Utf8Path.hpp>
-
 #define NOMINMAX
 #include <Windows.h>
 
-#include <cstdio>
+#include <cstdio> // stdout and stderr are macros, which import std leaves out
+import std;
+
+import winui;
 
 namespace
 {

@@ -1,3 +1,5 @@
+#include <qpdf/QPDF.hh>
+
 #include "cli/Cli.hpp"
 
 #include "core/Assembler.hpp"
@@ -10,18 +12,8 @@
 #include "core/Version.hpp"
 #include "Notices.hpp"
 
-#include <qpdf/QPDF.hh>
-
-#include <algorithm>
-#include <charconv>
-#include <exception>
-#include <filesystem>
-#include <functional>
-#include <map>
-#include <optional>
-#include <print>
-#include <span>
-#include <string_view>
+#include <cstdio> // stdout and stderr are macros, which import std leaves out
+import std;
 
 namespace pdfkram::cli
 {

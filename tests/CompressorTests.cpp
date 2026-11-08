@@ -1,3 +1,8 @@
+#include <qpdf/Buffer.hh>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
 #include "TestPdf.hpp"
 
 #include "core/Assembler.hpp"
@@ -6,16 +11,7 @@
 #include "core/ImageCodec.hpp"
 #include "core/Renderer.hpp"
 
-#include <qpdf/Buffer.hh>
-
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
-
-#include <cmath>
-#include <format>
-#include <functional>
-#include <optional>
-#include <string_view>
+import std;
 
 using pdfkram::test::TempPath;
 

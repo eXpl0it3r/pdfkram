@@ -1,8 +1,6 @@
 #pragma once
 
-#include <cstddef>
-#include <string_view>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

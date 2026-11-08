@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.28)
 
+# import std hides behind a UUID that changes with every CMake release, this one is CMake 4.4's
+if(CMAKE_VERSION VERSION_LESS 4.4 OR CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+    message(FATAL_ERROR "PDFKram needs CMake 4.4 for import std, this is CMake ${CMAKE_VERSION}")
+endif()
+set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
+
 project(PDFKram VERSION 0.1.0 LANGUAGES C CXX)
 
 if(NOT WIN32)
@@ -22,11 +28,13 @@ include(Dependencies)
 set(PDFKRAM_ICON "${CMAKE_CURRENT_SOURCE_DIR}/res/pdfkram.ico")
 include(Notices)
 
-function(pdfkram_set_warnings target)
+# CXX_MODULE_STD goes on each target, since CMAKE_CXX_MODULE_STD also lands on CMake's own std
+# module targets, which then depend on each other in a cycle
+function(pdfkram_set_options target)
     target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus /WX)
+    set_property(TARGET ${target} PROPERTY CXX_MODULE_STD ON)
 endfunction()
 
-# The PDF logic, without any UI, so the CLI, the UI and the tests share it
 add_library(pdfkram_core STATIC
     src/core/Assembler.cpp
     src/core/Compressor.cpp
@@ -47,7 +55,7 @@ target_link_libraries(pdfkram_core PUBLIC pdfium libqpdf pdfkram_jbig2enc window
 target_compile_definitions(pdfkram_core PRIVATE
     PDFKRAM_VERSION="${PROJECT_VERSION}"
     PDFKRAM_PDFIUM_VERSION="${PDFium_VERSION}")
-pdfkram_set_warnings(pdfkram_core)
+pdfkram_set_options(pdfkram_core)
 
 add_executable(pdfkram
     src/main.cpp
@@ -61,8 +69,8 @@ add_executable(pdfkram
     res/pdfkram.manifest)
 # rc doesn't report the files it reads, so a changed icon or notices file wouldn't rebuild it
 set_source_files_properties("${CMAKE_BINARY_DIR}/pdfkram.rc" PROPERTIES OBJECT_DEPENDS "${PDFKRAM_ICON};${PDFKRAM_NOTICES_GZ}")
-target_link_libraries(pdfkram PRIVATE pdfkram_core winui::winui ZLIB::ZLIBSTATIC)
-pdfkram_set_warnings(pdfkram)
+target_link_libraries(pdfkram PRIVATE pdfkram_core winui::main ZLIB::ZLIBSTATIC)
+pdfkram_set_options(pdfkram)
 
 # A zip with the exe and its notices: cmake --build --preset msvc-release --target package
 install(TARGETS pdfkram RUNTIME DESTINATION .)

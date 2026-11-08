@@ -1,11 +1,11 @@
+#include <catch2/catch_test_macros.hpp>
+
 #include "TestPdf.hpp"
 
 #include "core/Assembler.hpp"
 #include "core/Document.hpp"
 #include "core/Extractor.hpp"
 #include "core/ImageCodec.hpp"
-
-#include <catch2/catch_test_macros.hpp>
 
 using pdfkram::Image;
 using pdfkram::test::TempPath;

@@ -1,17 +1,15 @@
-#include "TestPdf.hpp"
-
-#include "core/Assembler.hpp"
-#include "core/Document.hpp"
-
 #include <qpdf/QPDFAcroFormDocumentHelper.hh>
 #include <qpdf/QPDFOutlineDocumentHelper.hh>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
-#include <algorithm>
-#include <format>
-#include <string>
+#include "TestPdf.hpp"
+
+#include "core/Assembler.hpp"
+#include "core/Document.hpp"
+
+import std;
 
 using pdfkram::assemble;
 using pdfkram::Document;

@@ -1,8 +1,8 @@
+#include <catch2/catch_test_macros.hpp>
+
 #include "TestPdf.hpp"
 
 #include "core/Renderer.hpp"
-
-#include <catch2/catch_test_macros.hpp>
 
 using pdfkram::RenderOptions;
 using pdfkram::RenderThread;

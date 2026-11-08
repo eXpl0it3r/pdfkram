@@ -4,7 +4,7 @@
 #include <Windows.h>
 #include <zlib.h>
 
-#include <span>
+import std;
 
 namespace pdfkram
 {

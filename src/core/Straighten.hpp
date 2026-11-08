@@ -3,7 +3,7 @@
 #include "core/Document.hpp"
 #include "core/Renderer.hpp"
 
-#include <utility>
+import std;
 
 namespace pdfkram
 {

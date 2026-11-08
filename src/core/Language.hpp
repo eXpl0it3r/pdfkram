@@ -1,12 +1,6 @@
 #pragma once
 
-#include <cstddef>
-#include <format>
-#include <locale>
-#include <span>
-#include <string>
-#include <string_view>
-#include <utility>
+import std;
 
 namespace pdfkram
 {

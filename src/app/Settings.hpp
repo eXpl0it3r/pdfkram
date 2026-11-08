@@ -5,7 +5,7 @@
 #include "core/Extractor.hpp"
 #include "core/Language.hpp"
 
-#include <optional>
+import std;
 
 namespace pdfkram::app
 {

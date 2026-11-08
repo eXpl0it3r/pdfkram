@@ -3,19 +3,14 @@
 #include "core/CompressOptions.hpp"
 #include "core/Progress.hpp"
 
-#include <qpdf/QPDF.hh>
+import std;
 
-#include <cstdint>
-#include <filesystem>
-#include <optional>
-#include <span>
-#include <string>
-#include <vector>
+// qpdf's headers include the STL, which can't come after `import std` in the same file
+class QPDF;
 
 namespace pdfkram
 {
 
-/// One image drawn on the pages, as far as compressing it goes
 struct ImageUse
 {
     int           width      = 0;

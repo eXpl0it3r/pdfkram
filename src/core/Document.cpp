@@ -1,14 +1,11 @@
+#include <qpdf/QPDF.hh>
+
 #include "core/Document.hpp"
 
 #include "core/ImageCodec.hpp"
 #include "core/Utf8.hpp"
 
-#include <qpdf/QPDF.hh>
-
-#include <algorithm>
-#include <array>
-#include <format>
-#include <stdexcept>
+import std;
 
 namespace pdfkram
 {
@@ -95,7 +92,7 @@ bool Document::is_image_file(const std::filesystem::path& path)
 {
     static constexpr std::array extensions{L".jpg", L".jpeg", L".png", L".tif", L".tiff", L".bmp", L".gif", L".webp"};
     std::wstring extension = path.extension().wstring();
-    std::ranges::transform(extension, extension.begin(), [](wchar_t c) { return static_cast<wchar_t>(towlower(c)); });
+    std::ranges::transform(extension, extension.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
     return std::ranges::find(extensions, extension) != extensions.end();
 }
 

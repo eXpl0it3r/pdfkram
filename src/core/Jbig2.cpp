@@ -3,13 +3,7 @@
 #include <jbig2enc.h>
 #include <leptonica/allheaders.h>
 
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstdlib>
-#include <cstring>
-#include <memory>
-#include <stdexcept>
+import std;
 
 namespace pdfkram
 {

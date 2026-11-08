@@ -1,7 +1,12 @@
 # Building From Source
 
-PDFKram needs Windows, CMake 3.28 or newer and MSVC (Visual Studio 2022 or newer). Run these from
-a Developer Command Prompt:
+To build PDFKram you need:
+
+- Windows
+- CMake 4.4
+- MSVC (Visual Studio 2022 17.6 or newer)
+
+Run these from a Developer Command Prompt:
 
 ```
 cmake --preset msvc

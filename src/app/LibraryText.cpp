@@ -1,6 +1,6 @@
 #include "app/LibraryText.hpp"
 
-#include <winui/winui.hpp>
+import winui;
 
 namespace pdfkram::app
 {

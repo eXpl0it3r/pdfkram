@@ -1,9 +1,6 @@
 #pragma once
 
-#include <filesystem>
-#include <optional>
-#include <string_view>
-#include <vector>
+import std;
 
 namespace pdfkram::app
 {

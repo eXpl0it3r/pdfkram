@@ -1,6 +1,6 @@
 #pragma once
 
-#include <algorithm>
+import std;
 
 namespace pdfkram
 {

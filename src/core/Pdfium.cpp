@@ -2,10 +2,8 @@
 
 #include "core/Utf8.hpp"
 
-#include <cstdio>
-#include <format>
-#include <stdexcept>
-#include <utility>
+#include <cstdio> // _fseeki64 and _wfopen_s are Microsoft's, which import std leaves out
+import std;
 
 namespace pdfkram
 {

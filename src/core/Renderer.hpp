@@ -3,18 +3,7 @@
 #include "core/Document.hpp"
 #include "core/Pdfium.hpp"
 
-#include <condition_variable>
-#include <cstdint>
-#include <deque>
-#include <filesystem>
-#include <functional>
-#include <future>
-#include <map>
-#include <mutex>
-#include <span>
-#include <string>
-#include <thread>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

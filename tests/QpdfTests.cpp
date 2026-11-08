@@ -1,6 +1,6 @@
-#include "TestPdf.hpp"
-
 #include <catch2/catch_test_macros.hpp>
+
+#include "TestPdf.hpp"
 
 TEST_CASE("qpdf reads back the pages it wrote", "[qpdf]")
 {

@@ -1,10 +1,10 @@
+#include <catch2/catch_test_macros.hpp>
+
 #include "TestPdf.hpp"
 
 #include "core/Document.hpp"
 
-#include <catch2/catch_test_macros.hpp>
-
-#include <stdexcept>
+import std;
 
 using pdfkram::Document;
 using pdfkram::PageRef;

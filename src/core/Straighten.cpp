@@ -4,15 +4,7 @@
 
 #include <leptonica/allheaders.h>
 
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstdint>
-#include <format>
-#include <memory>
-#include <numbers>
-#include <stdexcept>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

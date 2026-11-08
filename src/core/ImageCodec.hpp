@@ -2,11 +2,7 @@
 
 #include "core/Renderer.hpp"
 
-#include <cstdint>
-#include <filesystem>
-#include <optional>
-#include <span>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

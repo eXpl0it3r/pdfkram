@@ -1,10 +1,3 @@
-#include "TestPdf.hpp"
-
-#include "core/Assembler.hpp"
-#include "core/Document.hpp"
-#include "core/Pdfium.hpp"
-#include "core/Straighten.hpp"
-
 #include <qpdf/Buffer.hh>
 #include <qpdf/QPDFPageObjectHelper.hh>
 #include <qpdf/QPDFWriter.hh>
@@ -12,11 +5,14 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
+#include "TestPdf.hpp"
+
+#include "core/Assembler.hpp"
+#include "core/Document.hpp"
+#include "core/Pdfium.hpp"
+#include "core/Straighten.hpp"
+
+import std;
 
 using pdfkram::Image;
 using pdfkram::PageAdjust;

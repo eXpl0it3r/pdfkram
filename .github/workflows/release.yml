@@ -39,6 +39,13 @@ jobs:
           exit 1
         fi
 
+    # import std needs exactly CMake 4.4, see CMakeLists.txt
+    - name: Get CMake and Ninja
+      uses: lukka/get-cmake@v4.4.2
+      with:
+        cmakeVersion: '4.4'
+        ninjaVersion: latest
+
     - name: Set Up MSVC Environment
       uses: ilammy/msvc-dev-cmd@v1
       with:

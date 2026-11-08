@@ -4,11 +4,7 @@
 #include "core/Document.hpp"
 #include "core/Progress.hpp"
 
-#include <filesystem>
-#include <span>
-#include <string>
-#include <string_view>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

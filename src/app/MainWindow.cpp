@@ -15,16 +15,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-#include <algorithm>
-#include <atomic>
-#include <cmath>
-#include <cstring>
-#include <cwctype>
-#include <exception>
-#include <format>
-#include <map>
-#include <numeric>
-#include <set>
+import std;
 
 namespace pdfkram::app
 {

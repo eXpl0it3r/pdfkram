@@ -1,24 +1,16 @@
 // Runs pdfkram.exe on real PDFs (tests/corpus/FetchCorpus.cmake downloads them) and checks what it
 // wrote with qpdf. Each command of the command line is covered at least once.
 
-#include "TestPdf.hpp"
-
 #include <qpdf/Buffer.hh>
 #include <qpdf/QPDFOutlineDocumentHelper.hh>
 #include <qpdf/QPDFPageObjectHelper.hh>
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <algorithm>
-#include <cmath>
-#include <cstdio>
-#include <filesystem>
-#include <format>
-#include <fstream>
-#include <functional>
-#include <map>
-#include <string>
-#include <vector>
+#include "TestPdf.hpp"
+
+#include <cstdio> // _wpopen is Microsoft's, which import std leaves out
+import std;
 
 using pdfkram::test::TempPath;
 

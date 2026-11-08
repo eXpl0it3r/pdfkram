@@ -1,20 +1,14 @@
-#include "core/ImageCodec.hpp"
-
-#include "core/Utf8.hpp"
-
 #define NOMINMAX
 #include <Windows.h>
 #include <propvarutil.h>
 #include <wincodec.h>
-#include <wrl/client.h>
+#include <wrl/client.h> // includes the STL, so before the import std of the headers below
 
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstring>
-#include <format>
-#include <fstream>
-#include <stdexcept>
+#include "core/ImageCodec.hpp"
+
+#include "core/Utf8.hpp"
+
+import std;
 
 using Microsoft::WRL::ComPtr;
 

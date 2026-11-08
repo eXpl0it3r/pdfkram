@@ -1,9 +1,6 @@
 #include "core/PageRanges.hpp"
 
-#include <charconv>
-#include <format>
-#include <stdexcept>
-#include <string>
+import std;
 
 namespace pdfkram
 {

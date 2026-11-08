@@ -5,13 +5,7 @@
 
 #include <fpdf_edit.h>
 
-#include <cstring>
-#include <format>
-#include <functional>
-#include <memory>
-#include <set>
-#include <stdexcept>
-#include <string_view>
+import std;
 
 namespace pdfkram
 {

@@ -2,7 +2,7 @@
 
 #include <qpdf/QPDF.hh>
 
-#include <filesystem>
+import std;
 
 namespace pdfkram
 {

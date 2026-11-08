@@ -1,8 +1,3 @@
-#include "core/Assembler.hpp"
-
-#include "core/ImagePage.hpp"
-#include "core/Utf8.hpp"
-
 #include <qpdf/QPDF.hh>
 #include <qpdf/QPDFAcroFormDocumentHelper.hh>
 #include <qpdf/QPDFOutlineDocumentHelper.hh>
@@ -11,16 +6,12 @@
 #include <qpdf/Pl_Flate.hh>
 #include <qpdf/QPDFWriter.hh>
 
-#include <algorithm>
-#include <cmath>
-#include <format>
-#include <numbers>
-#include <map>
-#include <iterator>
-#include <memory>
-#include <optional>
-#include <set>
-#include <stdexcept>
+#include "core/Assembler.hpp"
+
+#include "core/ImagePage.hpp"
+#include "core/Utf8.hpp"
+
+import std;
 
 namespace pdfkram
 {

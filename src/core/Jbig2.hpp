@@ -2,9 +2,7 @@
 
 #include "core/ImageCodec.hpp"
 
-#include <cstdint>
-#include <optional>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

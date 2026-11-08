@@ -1,8 +1,8 @@
-#include "core/PageRanges.hpp"
-
 #include <catch2/catch_test_macros.hpp>
 
-#include <stdexcept>
+#include "core/PageRanges.hpp"
+
+import std;
 
 using pdfkram::parse_page_groups;
 using pdfkram::parse_page_ranges;

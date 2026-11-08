@@ -1,11 +1,9 @@
+#include <catch2/catch_test_macros.hpp>
+
 #include "core/Compressor.hpp"
 #include "core/Language.hpp"
 
-#include <catch2/catch_test_macros.hpp>
-
-#include <algorithm>
-#include <set>
-#include <string>
+import std;
 
 namespace
 {

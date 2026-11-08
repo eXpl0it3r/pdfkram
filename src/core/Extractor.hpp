@@ -3,9 +3,7 @@
 #include "core/ImageCodec.hpp"
 #include "core/Pdfium.hpp"
 
-#include <filesystem>
-#include <string>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

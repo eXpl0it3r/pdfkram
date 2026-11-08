@@ -2,11 +2,7 @@
 
 #include "core/CompressOptions.hpp"
 
-#include <cstddef>
-#include <filesystem>
-#include <optional>
-#include <string>
-#include <vector>
+import std;
 
 namespace pdfkram
 {

@@ -3,11 +3,7 @@
 #include "core/ImageCodec.hpp"
 #include "core/Straighten.hpp"
 
-#include <algorithm>
-#include <cmath>
-#include <format>
-#include <memory>
-#include <stdexcept>
+import std;
 
 namespace pdfkram
 {

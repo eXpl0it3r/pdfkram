@@ -1,20 +1,15 @@
+#include <qpdf/Buffer.hh>
+#include <qpdf/QPDF.hh>
+#include <qpdf/QPDFPageDocumentHelper.hh>
+#include <qpdf/QPDFPageObjectHelper.hh>
+
 #include "core/Compressor.hpp"
 
 #include "core/ImageCodec.hpp"
 #include "core/Jbig2.hpp"
 #include "core/Language.hpp"
 
-#include <qpdf/Buffer.hh>
-#include <qpdf/QPDFPageDocumentHelper.hh>
-#include <qpdf/QPDFPageObjectHelper.hh>
-
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstring>
-#include <format>
-#include <map>
-#include <set>
+import std;
 
 namespace pdfkram
 {

@@ -1,6 +1,6 @@
-#include "core/Version.hpp"
-
 #include <qpdf/QPDF.hh>
+
+#include "core/Version.hpp"
 
 namespace pdfkram
 {

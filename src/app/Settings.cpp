@@ -4,13 +4,7 @@
 #include <Windows.h>
 #include <ShlObj.h>
 
-#include <algorithm>
-#include <charconv>
-#include <filesystem>
-#include <format>
-#include <fstream>
-#include <map>
-#include <string>
+import std;
 
 namespace pdfkram::app
 {

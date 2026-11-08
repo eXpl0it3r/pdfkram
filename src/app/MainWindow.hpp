@@ -6,15 +6,9 @@
 #include "core/Document.hpp"
 #include "core/Renderer.hpp"
 
-#include <winui/winui.hpp>
+import std;
 
-#include <cstdint>
-#include <filesystem>
-#include <limits>
-#include <memory>
-#include <optional>
-#include <string>
-#include <vector>
+import winui;
 
 namespace pdfkram::app
 {
