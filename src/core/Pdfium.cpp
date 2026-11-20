@@ -2,7 +2,6 @@
 
 #include "core/Utf8.hpp"
 
-#include <cstdio> // _fseeki64 and _wfopen_s are Microsoft's, which import std leaves out
 import std;
 
 namespace pdfkram
@@ -39,36 +38,39 @@ PdfiumLibrary::~PdfiumLibrary()
 
 struct PdfiumDocument::File
 {
-    std::FILE*      handle = nullptr;
+    HANDLE          handle = INVALID_HANDLE_VALUE;
     FPDF_FILEACCESS access{};
 
     ~File()
     {
-        if (handle)
-            std::fclose(handle);
+        if (handle != INVALID_HANDLE_VALUE)
+            CloseHandle(handle);
     }
 
     static int read_block(void* param, unsigned long position, unsigned char* buffer, unsigned long size)
     {
-        auto* file = static_cast<File*>(param);
-        if (_fseeki64(file->handle, static_cast<long long>(position), SEEK_SET) != 0)
-            return 0;
-        return std::fread(buffer, 1, size, file->handle) == size ? 1 : 0;
+        auto*      file = static_cast<File*>(param);
+        OVERLAPPED at{};
+        at.Offset  = position;
+        DWORD read = 0;
+        return ReadFile(file->handle, buffer, size, &read, &at) && read == size ? 1 : 0;
     }
 };
 
 PdfiumDocument::PdfiumDocument(const std::filesystem::path& path, const char* password) : m_file(std::make_unique<File>())
 {
-    if (_wfopen_s(&m_file->handle, path.c_str(), L"rb") != 0 || !m_file->handle)
+    // Shared all ways, so other programs can still save over the file while it's open here
+    m_file->handle = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                 FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (m_file->handle == INVALID_HANDLE_VALUE)
         throw std::runtime_error(std::format("Can't open {}", to_utf8(path)));
 
-    _fseeki64(m_file->handle, 0, SEEK_END);
-    const long long size = _ftelli64(m_file->handle);
+    LARGE_INTEGER size{};
     // PDFium's file access takes an unsigned long, which is 32 bits on Windows
-    if (size < 0 || size > 0xFFFF'FFFFLL)
+    if (!GetFileSizeEx(m_file->handle, &size) || size.QuadPart > 0xFFFF'FFFFLL)
         throw std::runtime_error(std::format("{} is larger than 4 GB", to_utf8(path)));
 
-    m_file->access.m_FileLen  = static_cast<unsigned long>(size);
+    m_file->access.m_FileLen  = static_cast<unsigned long>(size.QuadPart);
     m_file->access.m_GetBlock = &File::read_block;
     m_file->access.m_Param    = m_file.get();
 

@@ -36,6 +36,13 @@ using PixelAllocator = std::function<std::span<std::uint8_t>(int width, int heig
 void render_page_bgra(const PdfiumDocument& document, int index, int rotation, const RenderOptions& options,
                       const PixelAllocator& allocate, const PageAdjust& adjust = {});
 
+/// Thrown for a file that's blocked while a save replaces it
+class FileBlocked : public std::runtime_error
+{
+public:
+    using std::runtime_error::runtime_error;
+};
+
 /// A thread that owns PDFium, since PDFium may only be used from one thread. Jobs run in the order
 /// they're queued, each with access to the documents opened so far.
 class RenderThread
@@ -44,7 +51,8 @@ public:
     class Context
     {
     public:
-        /// Opens the file on first use and keeps it open. Throws for a blocked file.
+        /// Opens the file on first use and keeps it open, until another program changes it. Throws
+        /// FileBlocked for a blocked file.
         const PdfiumDocument& document(const std::filesystem::path& path, const std::string& password = {});
         void                  close(const std::filesystem::path& path);
         void                  close_all();
@@ -54,12 +62,20 @@ public:
         void unblock(const std::filesystem::path& path);
 
     private:
-        PdfiumLibrary                                   m_library;
-        std::map<std::filesystem::path, PdfiumDocument> m_documents;
-        std::set<std::filesystem::path>                 m_blocked;
+        struct OpenDocument
+        {
+            PdfiumDocument                  document;
+            std::filesystem::file_time_type time; ///< Of the file when it was opened
+            std::uintmax_t                  size = 0;
+        };
+
+        PdfiumLibrary                                 m_library;
+        std::map<std::filesystem::path, OpenDocument> m_documents;
+        std::set<std::filesystem::path>               m_blocked;
     };
 
-    RenderThread();
+    /// Closes the open files once no job came for `idle_close`
+    explicit RenderThread(std::chrono::milliseconds idle_close = std::chrono::seconds(3));
     ~RenderThread();
 
     RenderThread(const RenderThread&)            = delete;
@@ -121,6 +137,7 @@ private:
     void enqueue(std::function<void(Context&)> job, Queue where);
     void work(std::stop_token stop);
 
+    std::chrono::milliseconds   m_idle_close;
     std::mutex                  m_mutex;
     std::condition_variable_any m_wake;
     std::deque<Queued>          m_jobs;

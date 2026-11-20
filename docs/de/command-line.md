@@ -141,7 +141,9 @@ pdfkram split <input.pdf> <folder> --at-bookmarks
 
 Schreibt Gruppen von Seiten in einzelne Dateien im Ordner:
 
-- `--every 10` alle 10 Seiten in eine Datei, mit Namen `<input>_part1.pdf` und so weiter
+- `--every 10` alle 10 Seiten in eine Datei, mit Namen `<input>_part1.pdf` und so weiter. Ab 10
+  Teilen bekommen die Nummern führende Nullen, `<input>_part01.pdf`, damit die Dateien richtig
+  sortiert sind.
 - `--ranges 1-3,4-` eine Datei pro Bereich
 - `--at-bookmarks` eine Datei von jedem Lesezeichen der obersten Ebene bis zum nächsten, nach dem
   Lesezeichen benannt, etwa `1 Cover.pdf`

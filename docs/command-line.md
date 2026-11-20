@@ -139,7 +139,8 @@ pdfkram split <input.pdf> <folder> --at-bookmarks
 
 Writes groups of pages into separate files in the folder:
 
-- `--every 10` every 10 pages into a file, named `<input>_part1.pdf` and so on
+- `--every 10` every 10 pages into a file, named `<input>_part1.pdf` and so on. With 10 parts or
+  more the numbers get leading zeros, `<input>_part01.pdf`, so the files sort in order.
 - `--ranges 1-3,4-` one file per range
 - `--at-bookmarks` one file from each top-level bookmark to the next, named after the bookmark,
   like `1 Cover.pdf`

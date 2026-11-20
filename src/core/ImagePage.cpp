@@ -1,3 +1,6 @@
+#include <qpdf/Pl_Buffer.hh>
+#include <qpdf/Pl_Flate.hh>
+
 #include "core/ImagePage.hpp"
 
 #include "core/ImageCodec.hpp"
@@ -20,9 +23,22 @@ std::string as_string(const std::vector<std::uint8_t>& data)
     return {reinterpret_cast<const char*>(data.data()), data.size()};
 }
 
+// A stream of `data`, Flate-encoded already. The writer would encode it as well, but compressing
+// would compare a JPEG with the unencoded size and take it every time.
+QPDFObjectHandle flate_stream(QPDF& pdf, const std::vector<std::uint8_t>& data)
+{
+    Pl_Buffer buffer("image");
+    Pl_Flate  deflate("image", &buffer, Pl_Flate::a_deflate);
+    deflate.write(data.data(), data.size());
+    deflate.finish();
+    QPDFObjectHandle stream = QPDFObjectHandle::newStream(&pdf);
+    stream.replaceStreamData(buffer.getString(), QPDFObjectHandle::newName("/FlateDecode"), QPDFObjectHandle::newNull());
+    return stream;
+}
+
 QPDFObjectHandle make_raw_image(QPDF& pdf, const RasterImage& image)
 {
-    QPDFObjectHandle stream = QPDFObjectHandle::newStream(&pdf, as_string(image.pixels));
+    QPDFObjectHandle stream = flate_stream(pdf, image.pixels);
     QPDFObjectHandle dict   = stream.getDict();
     dict.replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
     dict.replaceKey("/Subtype", QPDFObjectHandle::newName("/Image"));
@@ -33,7 +49,7 @@ QPDFObjectHandle make_raw_image(QPDF& pdf, const RasterImage& image)
 
     if (!image.alpha.empty())
     {
-        QPDFObjectHandle mask = QPDFObjectHandle::newStream(&pdf, as_string(image.alpha));
+        QPDFObjectHandle mask = flate_stream(pdf, image.alpha);
         QPDFObjectHandle mask_dict = mask.getDict();
         mask_dict.replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
         mask_dict.replaceKey("/Subtype", QPDFObjectHandle::newName("/Image"));

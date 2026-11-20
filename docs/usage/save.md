@@ -17,10 +17,13 @@ where, and writes a new PDF from it.
 | Fast web view | Writes the file so a browser shows the first page before the rest has loaded |
 | Leave out metadata | Leaves out the title, the author and the other document information, the XMP metadata and what other apps keep in the file |
 
-Fast web view and Leave out metadata stay ticked until you untick them, for every file you save.
+Once ticked, Fast web view and Leave out metadata apply to every file you save until you untick
+them.
 
-Saving all pages over one of the open files is fine, PDFKram goes on with the saved file. Selected
-pages and split parts can't go over an open file, since the pages left out still come from it.
+You can save all pages over one of the open files, PDFKram then continues with the saved file.
+Changes you make while it saves are kept, and the old pages come from a copy of the file until you
+open other files. Selected pages and split parts can't be saved over an open file, since the pages
+left out still come from it.
 
 ## Split Into Separate Files
 
@@ -43,7 +46,8 @@ When pages from several files go into one:
 - Links to pages that didn't come along are removed.
 - Bookmarks come along as far as their pages do. One whose page was left out leaves the bookmarks
   below it in its place. Each file's bookmarks follow those of the file before.
-- Named destinations are dropped.
+- Named destinations are dropped. Links and bookmarks that use them lead straight to the page
+  instead.
 - The document information and the XMP metadata come from the first PDF.
 
 ## Export
@@ -51,11 +55,12 @@ When pages from several files go into one:
 The **Export** menu, or a page's context menu, writes pages as images:
 
 - **Pages as images…** renders the selected pages, or all, as PNG or JPEG at a resolution you
-  pick, 150 DPI by default, into a folder.
+  pick, 150 DPI by default, into a folder. Pages from image files don't get more pixels than the
+  image has.
 - **Embedded images…** writes the images inside the PDFs as they're stored, JPEGs byte for byte,
   without rendering anything. They're named after the file and the page, like `scan_p1_1.jpg`.
-  When two open files have the same name, the file's place in the list goes after it, like
-  `scan_2_p1_1.jpg`.
+  When open files have the same name, the second one's get a 2 after the name, like
+  `scan_2_p1_1.jpg`, and so on.
 
 The same operations are on the [command line](../command-line.md): `pages`, `split`, `to-images`
 and `extract-images`.

@@ -141,6 +141,39 @@ TEST_CASE("Links survive while their target does", "[assembler]")
     }
 }
 
+TEST_CASE("Links to named destinations survive while their target does", "[assembler]")
+{
+    const TestPdf  file(3, {.named_links = true});
+    const TempPath output("named.pdf");
+
+    Document document;
+    document.add_file(file.path());
+
+    QPDF pdf;
+    SECTION("Target kept")
+    {
+        document.pages() = {{.index = 0}, {.index = 2}};
+        assemble(document, output.path());
+        pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+        // The names don't come along, so both lead straight to the page
+        const std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
+        QPDFObjectHandle                    links = pages.front().getKey("/Annots");
+        REQUIRE(links.isArray());
+        REQUIRE(links.getArrayNItems() == 2);
+        CHECK(links.getArrayItem(0).getKey("/Dest").getArrayItem(0).getObjGen() == pages[1].getObjGen());
+        CHECK(links.getArrayItem(1).getKey("/A").getKey("/D").getArrayItem(0).getObjGen() == pages[1].getObjGen());
+        CHECK(passes_check(output.path()));
+    }
+    SECTION("Target left out")
+    {
+        document.pages() = {{.index = 0}, {.index = 1}};
+        assemble(document, output.path());
+        pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+        const QPDFObjectHandle links = pdf.getAllPages().front().getKey("/Annots");
+        CHECK((links.isArray() ? links.getArrayNItems() : 0) == 0);
+    }
+}
+
 TEST_CASE("Form fields come along when merging", "[assembler]")
 {
     const TestPdf  first(1, {.form_field = true}, "first.pdf");

@@ -39,6 +39,9 @@ private:
 struct TestPdfOptions
 {
     bool link_first_to_last = false; ///< A link on the first page that jumps to the last page
+    /// Two more links on the first page to the last page, by name: one through the catalog's /Dests,
+    /// one a GoTo action through the /Names tree
+    bool named_links = false;
     bool form_field         = false; ///< A text field on the first page
     /// A bookmark for each page, "Page 1" and so on, and below "Page 2" one more, "Detail", that
     /// leads to the last page
@@ -78,6 +81,22 @@ public:
             destination.appendItem(QPDFObjectHandle::newName("/Fit"));
             link.replaceKey("/Dest", destination);
             annotations.appendItem(link);
+        }
+        if (options.named_links)
+        {
+            QPDFObjectHandle destination = QPDFObjectHandle::newArray({created.back(), QPDFObjectHandle::newName("/Fit")});
+            QPDFObjectHandle dests       = QPDFObjectHandle::newDictionary();
+            dests.replaceKey("/Last", destination);
+            pdf.getRoot().replaceKey("/Dests", pdf.makeIndirectObject(dests));
+            QPDFObjectHandle tree = QPDFObjectHandle::newDictionary();
+            tree.replaceKey("/Names", QPDFObjectHandle::newArray({QPDFObjectHandle::newString("last"), destination}));
+            QPDFObjectHandle names = QPDFObjectHandle::newDictionary();
+            names.replaceKey("/Dests", pdf.makeIndirectObject(tree));
+            pdf.getRoot().replaceKey("/Names", names);
+
+            annotations.appendItem(pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Type /Annot /Subtype /Link /Rect [0 50 50 100] /Dest /Last >>")));
+            annotations.appendItem(pdf.makeIndirectObject(
+                QPDFObjectHandle::parse("<< /Type /Annot /Subtype /Link /Rect [0 100 50 150] /A << /S /GoTo /D (last) >> >>")));
         }
         if (options.form_field)
         {

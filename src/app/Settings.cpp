@@ -32,8 +32,15 @@ void read(const std::map<std::string, std::string>& values, const std::string& k
     if (it == values.end())
         return;
     T parsed{};
-    if (std::from_chars(it->second.data(), it->second.data() + it->second.size(), parsed).ec == std::errc{})
-        value = std::clamp(parsed, min, max);
+    if (std::from_chars(it->second.data(), it->second.data() + it->second.size(), parsed).ec != std::errc{})
+        return;
+    // from_chars takes "nan" and "inf", and clamp lets NaN through
+    if constexpr (std::is_floating_point_v<T>)
+    {
+        if (!std::isfinite(parsed))
+            return;
+    }
+    value = std::clamp(parsed, min, max);
 }
 
 void read(const std::map<std::string, std::string>& values, const std::string& key, bool& value)

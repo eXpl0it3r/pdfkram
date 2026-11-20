@@ -61,6 +61,9 @@ public:
     std::size_t add_file(const std::filesystem::path& path, const std::string& password = {});
     /// The source for blank pages of this size in points, made on first use. Adds no page.
     std::size_t blank_source(double width, double height);
+    /// Takes the source's pages from `path` from now on, a file with the same content, e.g. a copy
+    /// made before the original got replaced
+    void relocate_source(std::size_t index, std::filesystem::path path) { m_sources.at(index).path = std::move(path); }
 
     [[nodiscard]] const std::vector<Source>&  sources() const { return m_sources; }
     [[nodiscard]] const std::vector<PageRef>& pages() const { return m_pages; }

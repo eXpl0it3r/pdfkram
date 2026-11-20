@@ -214,6 +214,26 @@ std::string adjust_text(const PageAdjust& adjust)
     return text;
 }
 
+// A copy of `file` in the temp folder, to keep its pages while a save replaces the file
+std::filesystem::path copy_source(const std::filesystem::path& file)
+{
+    static std::atomic<int> counter{0};
+    std::filesystem::path   name = std::format("pdfkram_{}_{}_", std::chrono::steady_clock::now().time_since_epoch().count(), ++counter);
+    name += file.filename();
+    const std::filesystem::path copy = std::filesystem::temp_directory_path() / name;
+    std::filesystem::copy_file(file, copy);
+    return copy;
+}
+
+void remove_files(const std::vector<std::filesystem::path>& files)
+{
+    for (const std::filesystem::path& file : files)
+    {
+        std::error_code ignored;
+        std::filesystem::remove(file, ignored);
+    }
+}
+
 } // namespace
 
 /// The compress dialog's look at one page as it is and compressed, shared with the jobs making it
@@ -317,6 +337,19 @@ void MainWindow::set_up_taskbar()
                                           .tool_tip = tr("Compress and save as…"),
                                           .on_click = [this] { compress_as(); }});
     m_window.set_thumbnail_buttons(std::move(buttons));
+}
+
+MainWindow::~MainWindow()
+{
+    // The copies are open on the render thread, which closes them before they go
+    if (!m_source_copies.empty())
+    {
+        m_renderer.drop_droppable();
+        m_renderer.run_first([copies = m_source_copies](RenderThread::Context& context) {
+            context.close_all();
+            remove_files(copies);
+        }).wait();
+    }
 }
 
 int MainWindow::run()
@@ -718,10 +751,27 @@ ui::Spec MainWindow::build_tile(PageItem& item)
 std::vector<ui::MenuItem> MainWindow::tile_menu(const PageItem& item)
 {
     const std::vector<std::size_t> positions = targets(&item);
+    // By id, since pages may come and go while the menu is open, e.g. a blank page still on its way
+    std::vector<std::uint64_t> ids;
+    for (std::size_t position : positions)
+        ids.push_back(m_pages[position].id);
+    const auto on_pages = [this, ids](auto action) {
+        return [this, ids, action] {
+            std::vector<std::size_t> now;
+            for (std::size_t position = 0; position < m_pages.size(); ++position)
+            {
+                if (std::ranges::contains(ids, m_pages[position].id))
+                    now.push_back(position);
+            }
+            // Some take no positions to mean the selection, which isn't what was clicked
+            if (!now.empty())
+                action(std::move(now));
+        };
+    };
     // Delete stays last, where it isn't hit by accident
     return {
-        ui::MenuItem{.text = tr("Rotate left"), .on_click = [this, positions] { rotate(positions, -90); }},
-        ui::MenuItem{.text = tr("Rotate right"), .on_click = [this, positions] { rotate(positions, 90); }},
+        ui::MenuItem{.text = tr("Rotate left"), .on_click = on_pages([this](std::vector<std::size_t> at) { rotate(at, -90); })},
+        ui::MenuItem{.text = tr("Rotate right"), .on_click = on_pages([this](std::vector<std::size_t> at) { rotate(at, 90); })},
         ui::MenuItem::separator(),
         ui::MenuItem{.text = tr("Copy as image"),
                      .on_click = [this, id = item.id] {
@@ -731,27 +781,27 @@ std::vector<ui::MenuItem> MainWindow::tile_menu(const PageItem& item)
                                  copy_image(position);
                          }
                      }},
-        ui::MenuItem{.text = tr("Duplicate"), .on_click = [this, positions] { duplicate(positions); }},
+        ui::MenuItem{.text = tr("Duplicate"), .on_click = on_pages([this](std::vector<std::size_t> at) { duplicate(at); })},
         ui::MenuItem::sub_item(tr("Insert a blank page"),
                                {
                                    ui::MenuItem{.text = tr("Before this page"), .on_click = [this, id = item.id] { insert_blank(id, false); }},
                                    ui::MenuItem{.text = tr("After this page"), .on_click = [this, id = item.id] { insert_blank(id, true); }},
                                }),
         ui::MenuItem::separator(),
-        ui::MenuItem{.text = tr("Straighten and crop"), .on_click = [this, positions] { straighten(positions); }},
+        ui::MenuItem{.text = tr("Straighten and crop"), .on_click = on_pages([this](std::vector<std::size_t> at) { straighten(at); })},
         ui::MenuItem{.text     = tr("Remove straightening and cropping"),
                      .enabled  = std::ranges::any_of(positions, [this](std::size_t at) { return at < m_pages.size() && !m_pages[at].ref.adjust.empty(); }),
-                     .on_click = [this, positions] { remove_adjust(positions); }},
-        ui::MenuItem{.text = tr("Compress images…"), .on_click = [this, positions] { compress(positions); }},
+                     .on_click = on_pages([this](std::vector<std::size_t> at) { remove_adjust(at); })},
+        ui::MenuItem{.text = tr("Compress images…"), .on_click = on_pages([this](std::vector<std::size_t> at) { compress(at); })},
         ui::MenuItem{.text     = tr("Remove compression"),
                      .enabled  = std::ranges::any_of(positions, [this](std::size_t at) { return at < m_pages.size() && m_pages[at].ref.compression; }),
-                     .on_click = [this, positions] { remove_compression(positions); }},
+                     .on_click = on_pages([this](std::vector<std::size_t> at) { remove_compression(at); })},
         ui::MenuItem::separator(),
-        ui::MenuItem{.text = tr("Save as PDF…"), .on_click = [this, positions] { save_as(page_refs(positions)); }},
-        ui::MenuItem{.text = tr("Export as images…"), .on_click = [this, positions] { export_images(positions); }},
-        ui::MenuItem{.text = tr("Extract embedded images…"), .on_click = [this, positions] { extract_embedded(positions); }},
+        ui::MenuItem{.text = tr("Save as PDF…"), .on_click = on_pages([this](std::vector<std::size_t> at) { save_as(page_refs(at)); })},
+        ui::MenuItem{.text = tr("Export as images…"), .on_click = on_pages([this](std::vector<std::size_t> at) { export_images(at); })},
+        ui::MenuItem{.text = tr("Extract embedded images…"), .on_click = on_pages([this](std::vector<std::size_t> at) { extract_embedded(at); })},
         ui::MenuItem::separator(),
-        ui::MenuItem{.text = tr("Delete"), .on_click = [this, positions] { remove(positions); }},
+        ui::MenuItem{.text = tr("Delete"), .on_click = on_pages([this](std::vector<std::size_t> at) { remove(at); })},
     };
 }
 
@@ -795,10 +845,19 @@ void MainWindow::open_files()
 
 void MainWindow::new_document(const std::vector<std::filesystem::path>& files)
 {
+    // A running save carries on with its own pages once it's done
+    if (m_busy.get())
+    {
+        report(tr("Still busy with the last task"), ui::InfoBarSeverity::Warning);
+        return;
+    }
     close_view();
     // The old files' thumbnails aren't needed any more, nor are the files
     m_renderer.drop_droppable();
-    m_renderer.run([](RenderThread::Context& context) { context.close_all(); });
+    m_renderer.run([copies = std::exchange(m_source_copies, {})](RenderThread::Context& context) {
+        context.close_all();
+        remove_files(copies);
+    });
     m_restoring = true; // not a step: the history starts over
     m_pages.erase(0, m_pages.size());
     m_restoring = false;
@@ -1449,14 +1508,25 @@ ui::FireAndForget MainWindow::insert_blank(std::uint64_t id, bool after)
             return shown_page_size(source, ref, source.kind == Source::Kind::Pdf ? &context.document(source.path, source.password) : nullptr);
         });
     co_await ui::on_background();
-    std::pair<double, double> points = A4; // should the page have gone wrong
+    std::pair<double, double> points  = A4; // should the page have gone wrong
+    bool                      blocked = false;
     try
     {
         points = size.get();
+    } catch (const FileBlocked&)
+    {
+        blocked = true;
     } catch (const std::exception&)
     {
     }
     co_await ui::on_ui_thread(home);
+
+    // A save is replacing the file, so its page size can't be told yet
+    if (blocked)
+    {
+        report(tr("Still busy with the last save"), ui::InfoBarSeverity::Warning);
+        co_return;
+    }
 
     // The page may have moved meanwhile
     const std::optional<std::size_t> now = position_of(id);
@@ -2101,11 +2171,15 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
 
     co_await ui::on_background();
 
-    std::string   error;
-    CompressStats stats;
+    std::string                        error;
+    CompressStats                      stats;
+    std::vector<std::filesystem::path> copies; // of the replaced files, in their order
     try
     {
         closed.get();
+        // Pages changed while saving still need the replaced files' old pages
+        for (const std::filesystem::path& path : replaced)
+            copies.push_back(copy_source(path));
         for (std::size_t i = 0; i < outputs.size(); ++i)
         {
             const std::string name = to_utf8(outputs[i].filename());
@@ -2148,7 +2222,8 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
     m_progress = std::nullopt;
     if (!replaced.empty())
     {
-        m_renderer.run([replaced](RenderThread::Context& context) {
+        // Ahead of the renders that wait for the files
+        m_renderer.run_first([replaced](RenderThread::Context& context) {
             for (const std::filesystem::path& path : replaced)
                 context.unblock(path);
         });
@@ -2156,6 +2231,7 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
     if (!error.empty())
     {
         m_close_after_save = false;
+        remove_files(copies);
         report(trf("Saving failed: {}", error), ui::InfoBarSeverity::Error);
         // Renders asked for while the files were blocked came back empty
         if (!replaced.empty())
@@ -2181,9 +2257,28 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
         report(std::move(message), ui::InfoBarSeverity::Success);
         if (whole)
             m_saved = saving;
-        // The pages of the replaced file changed, so continue with what was saved
         if (!replaced.empty())
-            new_document({outputs.front()});
+        {
+            if (same_pages(page_list(), saving))
+            {
+                // The replaced file's pages changed, so go on with what was saved
+                remove_files(copies);
+                new_document({outputs.front()});
+            }
+            else
+            {
+                // Pages changed while saving, which come from the replaced files' copies now
+                for (std::size_t i = 0; i < m_document.sources().size(); ++i)
+                {
+                    const auto replacing = std::ranges::find(replaced, m_document.sources()[i].path);
+                    if (replacing != replaced.end())
+                        m_document.relocate_source(i, copies[static_cast<std::size_t>(replacing - replaced.begin())]);
+                }
+                std::ranges::move(copies, std::back_inserter(m_source_copies));
+                rerender_thumbnails();
+                render_view(m_view_edge);
+            }
+        }
         if (m_close_after_save)
         {
             m_window.force_close();
@@ -2250,9 +2345,14 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
                     const std::filesystem::path file   = folder / path_from_utf8(std::format("{}_{:0{}}{}", name, i + 1, digits, extension(options.format)));
                     if (source.kind == Source::Kind::Image)
                     {
-                        const Image image =
-                            rotate_image(adjust_image(decode_thumbnail(source.path, refs[i].index, 1 << 30), refs[i].adjust), refs[i].rotation);
-                        write_file(file, encode_image(image, options.format, options.quality));
+                        // At the resolution asked for, as large as the page is, but never past the image's own pixels
+                        const ImageInfo info   = read_image_info(source.path, refs[i].index);
+                        const auto      sane   = [](double dpi) { return dpi >= 10.0 && dpi <= 4800.0 ? dpi : 96.0; };
+                        const double    inches = std::max(info.width / sane(info.dpi_x), info.height / sane(info.dpi_y));
+                        const int       edge   = std::clamp(static_cast<int>(std::lround(inches * options.dpi)), 1, std::max(info.width, info.height));
+                        const Image     image =
+                            rotate_image(adjust_image(decode_thumbnail(source.path, refs[i].index, edge), refs[i].adjust), refs[i].rotation);
+                        write_file(file, encode_image(image, options.format, options.quality, edge / inches));
                     }
                     else if (source.kind == Source::Kind::Blank)
                     {
@@ -2295,22 +2395,20 @@ ui::FireAndForget MainWindow::extract_embedded(std::vector<std::size_t> position
         co_return;
 
     run_job(tr("Extracting images…"), [pages, sources = m_document.sources(), folder = *folder](RenderThread::Context& context) {
-        // Files of the same name from different folders get their number, or one would overwrite
-        // the other's images. Windows doesn't tell case apart in file names.
-        const auto folded = [](std::string text) {
-            std::ranges::transform(text, text.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; });
-            return text;
+        // Files of the same name from different folders are numbered from the second on, or one
+        // would overwrite the other's images. Windows doesn't tell case apart in file names.
+        const auto same_name = [](const std::filesystem::path& a, const std::filesystem::path& b) {
+            return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
         };
-        std::map<std::string, int> stems;
-        for (const auto& [index, indices] : pages)
-            ++stems[folded(to_utf8(sources[index].path.stem()))];
-
-        std::size_t count = 0;
+        std::vector<std::filesystem::path> seen;
+        std::size_t                        count = 0;
         for (const auto& [index, indices] : pages)
         {
-            const Source&     source = sources[index];
-            const std::string stem   = to_utf8(source.path.stem());
-            const std::string name   = stems[folded(stem)] > 1 ? std::format("{}_{}", stem, index + 1) : stem;
+            const Source&               source = sources[index];
+            const std::filesystem::path stem   = source.path.stem();
+            const auto                  same   = std::ranges::count_if(seen, [&](const std::filesystem::path& other) { return same_name(other, stem); });
+            seen.push_back(stem);
+            const std::string name = same > 0 ? std::format("{}_{}", to_utf8(stem), same + 1) : to_utf8(stem);
             count += extract_images(context.document(source.path, source.password), indices, folder, name).size();
         }
         return trn(count, "Extracted {} image to {}", "Extracted {} images to {}", to_utf8(folder));

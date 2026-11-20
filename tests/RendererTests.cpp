@@ -72,6 +72,27 @@ TEST_CASE("Dropping the droppable jobs keeps the others", "[renderer]")
     busy.get();
 }
 
+TEST_CASE("Jobs still queued when the thread goes away don't run", "[renderer]")
+{
+    std::atomic<int>                ran{0};
+    std::vector<std::future<void>> queued;
+    {
+        RenderThread       thread;
+        std::promise<void> started;
+        // Busy while the thread is told to stop, with the other jobs waiting behind it
+        thread.run([&](RenderThread::Context&) {
+            started.set_value();
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        });
+        for (int i = 0; i < 100; ++i)
+            queued.push_back(thread.run([&](RenderThread::Context&) { ++ran; }));
+        started.get_future().wait();
+    }
+    CHECK(ran == 0);
+    for (std::future<void>& job : queued)
+        CHECK_THROWS_AS(job.get(), std::future_error);
+}
+
 TEST_CASE("A blocked file isn't opened until it's unblocked", "[renderer]")
 {
     const pdfkram::test::TestPdf file(2);
@@ -79,25 +100,35 @@ TEST_CASE("A blocked file isn't opened until it's unblocked", "[renderer]")
     const auto pages = [&](RenderThread::Context& context) { return context.document(file.path()).page_count(); };
 
     thread.run([&](RenderThread::Context& context) { context.block(file.path()); }).get();
-    CHECK_THROWS(thread.run(pages).get());
+    CHECK_THROWS_AS(thread.run(pages).get(), pdfkram::FileBlocked);
     thread.run([&](RenderThread::Context& context) { context.unblock(file.path()); }).get();
     CHECK(thread.run(pages).get() == 2);
 }
 
-TEST_CASE("Closing all files lets other programs replace them", "[renderer]")
+TEST_CASE("Other programs can replace an open file, which is opened again", "[renderer]")
 {
     const pdfkram::test::TestPdf  two(2);
     const pdfkram::test::TestPdf  three(3);
+    const pdfkram::test::TestPdf  four(4);
     const pdfkram::test::TempPath copy("replaced.pdf");
+    const pdfkram::test::TempPath saved("replaced.pdf.tmp");
     std::filesystem::copy_file(two.path(), copy.path());
 
-    RenderThread thread;
+    RenderThread thread(std::chrono::milliseconds(50));
     const auto   pages = [&](RenderThread::Context& context) { return context.document(copy.path()).page_count(); };
     CHECK(thread.run(pages).get() == 2);
 
-    // Open, the file can't be written
-    CHECK_THROWS(std::filesystem::copy_file(three.path(), copy.path(), std::filesystem::copy_options::overwrite_existing));
-    thread.run([](RenderThread::Context& context) { context.close_all(); }).get();
-    std::filesystem::copy_file(three.path(), copy.path(), std::filesystem::copy_options::overwrite_existing);
-    CHECK(thread.run(pages).get() == 3);
+    SECTION("Written in place while it's open")
+    {
+        std::filesystem::copy_file(three.path(), copy.path(), std::filesystem::copy_options::overwrite_existing);
+        CHECK(thread.run(pages).get() == 3);
+    }
+    SECTION("Moved over it, as most programs save, once the thread is idle")
+    {
+        // Windows doesn't move a file over an open one, so the idle thread closes it
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        std::filesystem::copy_file(four.path(), saved.path());
+        std::filesystem::rename(saved.path(), copy.path());
+        CHECK(thread.run(pages).get() == 4);
+    }
 }

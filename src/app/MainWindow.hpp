@@ -44,6 +44,7 @@ class MainWindow
 {
 public:
     MainWindow(const std::vector<std::filesystem::path>& files, StartTask task);
+    ~MainWindow();
 
     int run();
 
@@ -200,6 +201,8 @@ private:
     std::uint64_t                    m_view_render   = 0; ///< Counts renders, so a late one is dropped
     std::uint64_t                    m_next_id = 1;
     Settings                         m_settings; ///< What the dialogs last used
+    /// Copies of files a save replaced while the pages had changed, which the pages now come from
+    std::vector<std::filesystem::path> m_source_copies;
     RenderThread                     m_renderer;
 };
 

@@ -86,3 +86,34 @@ TEST_CASE("A PNG becomes a lossless page", "[images]")
     CHECK(page.rgba[(10 * 40 + 5) * 4] == 0xFF);
     CHECK(page.rgba[(10 * 40 + 35) * 4 + 2] == 0xFF);
 }
+
+TEST_CASE("Compressing a PNG page keeps it lossless when a JPEG wouldn't be smaller", "[images][compress]")
+{
+    // Flat colors, which Flate packs far smaller than any JPEG
+    Image image{.width = 400, .height = 300};
+    image.rgba.resize(static_cast<std::size_t>(image.width) * image.height * 4);
+    for (std::size_t i = 0; i < image.rgba.size(); i += 4)
+    {
+        const bool left   = (i / 4) % 400 < 200;
+        image.rgba[i]     = left ? 0xFF : 0x00;
+        image.rgba[i + 1] = 0x00;
+        image.rgba[i + 2] = left ? 0x00 : 0xFF;
+        image.rgba[i + 3] = 0xFF;
+    }
+    const TempPath png("flat.png");
+    const TempPath output("flat.pdf");
+    pdfkram::write_file(png.path(), pdfkram::encode_image(image, pdfkram::ImageFormat::Png));
+
+    pdfkram::Document document;
+    document.add_file(png.path());
+    const pdfkram::CompressOptions options;
+    const pdfkram::CompressStats   stats = pdfkram::assemble(document, output.path(), &options);
+    CHECK(stats.images_changed == 0);
+
+    QPDF pdf;
+    pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+    QPDFObjectHandle xobjects = pdf.getAllPages().front().getKey("/Resources").getKey("/XObject");
+    REQUIRE(xobjects.isDictionary());
+    const QPDFObjectHandle stored = xobjects.getKey(*xobjects.getKeys().begin());
+    CHECK(stored.getDict().getKey("/Filter").isNameAndEquals("/FlateDecode"));
+}

@@ -19,11 +19,11 @@ namespace pdfkram
 namespace
 {
 
-// A source PDF opened for copying pages out of it
 struct Input
 {
     std::unique_ptr<QPDF>                       pdf;
     std::unique_ptr<QPDFAcroFormDocumentHelper> forms;
+    std::unique_ptr<QPDFOutlineDocumentHelper>  outlines; // for resolveNamedDest(), not the bookmarks
     std::vector<QPDFPageObjectHelper>           pages;
     std::vector<bool>                           copied; // a page used twice needs a copy of its own
     std::map<QPDFObjGen, QPDFObjectHandle>      placed; // the output page each page went to first, for bookmarks
@@ -34,26 +34,56 @@ Input open_input(const Source& source)
     Input input;
     input.pdf = std::make_unique<QPDF>();
     input.pdf->processFile(to_utf8(source.path).c_str(), source.password.empty() ? nullptr : source.password.c_str());
-    input.forms  = std::make_unique<QPDFAcroFormDocumentHelper>(*input.pdf);
-    input.pages  = QPDFPageDocumentHelper(*input.pdf).getAllPages();
-    input.copied = std::vector<bool>(input.pages.size(), false);
+    input.forms    = std::make_unique<QPDFAcroFormDocumentHelper>(*input.pdf);
+    input.outlines = std::make_unique<QPDFOutlineDocumentHelper>(*input.pdf);
+    input.pages    = QPDFPageDocumentHelper(*input.pdf).getAllPages();
+    input.copied   = std::vector<bool>(input.pages.size(), false);
     return input;
 }
 
-// Whether a destination (an explicit array or a name) still leads somewhere in the output.
-// Named destinations aren't copied, so they never do.
+// The names don't come along into the output, an explicit destination does with its page
+void resolve_named_links(Input& input, QPDFPageObjectHelper page)
+{
+    QPDFObjectHandle annotations = page.getObjectHandle().getKey("/Annots");
+    if (!annotations.isArray())
+        return;
+    for (QPDFObjectHandle annotation : annotations.getArrayAsVector())
+    {
+        if (!annotation.isDictionary() || !annotation.getKey("/Subtype").isNameAndEquals("/Link"))
+            continue;
+        QPDFObjectHandle holder = annotation;
+        std::string      key    = "/Dest";
+        if (!annotation.hasKey("/Dest"))
+        {
+            holder = annotation.getKey("/A");
+            key    = "/D";
+            if (!holder.isDictionary() || !holder.getKey("/S").isNameAndEquals("/GoTo"))
+                continue;
+        }
+        const QPDFObjectHandle name = holder.getKey(key);
+        if (!name.isName() && !name.isString())
+            continue;
+        QPDFObjectHandle destination = input.outlines->resolveNamedDest(name);
+        // A name may lead to a dictionary holding the destination
+        if (destination.isDictionary())
+            destination = destination.getKey("/D");
+        if (destination.isArray())
+            holder.replaceKey(key, destination);
+    }
+}
+
+// Names got resolved before copying, so a name that's still here didn't resolve in its own file
 bool destination_is_alive(QPDFObjectHandle destination, const std::set<QPDFObjGen>& pages)
 {
     if (!destination.isArray() || destination.getArrayNItems() == 0)
         return false;
     QPDFObjectHandle target = destination.getArrayItem(0);
-    // A page number instead of a page object is how remote destinations point; leave those alone
+    // Remote destinations point with a page number, those stay
     return target.isInteger() || pages.contains(target.getObjGen());
 }
 
-// Removes link annotations whose target page isn't part of the output, or which point to a named
-// destination that didn't come along. Without that, the link would pull the whole target page
-// into the file as an unreachable object, and clicking it would do nothing.
+// A link to a page that's left out would pull that page into the file as an unreachable object,
+// and clicking it would do nothing
 void remove_dead_links(QPDF& pdf)
 {
     std::set<QPDFObjGen> pages;
@@ -402,6 +432,8 @@ static std::vector<Input*> build_pages(QPDF& pdf, std::map<std::filesystem::path
         QPDFPageObjectHelper page = input.pages[static_cast<std::size_t>(ref.index)];
         if (input.copied[static_cast<std::size_t>(ref.index)])
             page = page.shallowCopyPage();
+        else
+            resolve_named_links(input, page);
         input.copied[static_cast<std::size_t>(ref.index)] = true;
 
         out_pages.addPage(page, false);

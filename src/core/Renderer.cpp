@@ -103,12 +103,28 @@ Image render_page(const PdfiumDocument& document, int index, int rotation, const
 const PdfiumDocument& RenderThread::Context::document(const std::filesystem::path& path, const std::string& password)
 {
     if (m_blocked.contains(path))
-        throw std::runtime_error(std::format("{} is being saved", to_utf8(path)));
+        throw FileBlocked(std::format("{} is being saved", to_utf8(path)));
+
+    // Other programs may write to the file while it's open, and PDFium would mix the old with the new
+    std::error_code                       error;
+    const std::filesystem::file_time_type time = std::filesystem::last_write_time(path, error);
+    const std::uintmax_t                  size = error ? 0 : std::filesystem::file_size(path, error);
 
     auto it = m_documents.find(path);
+    if (it != m_documents.end() && !error && (it->second.time != time || it->second.size != size))
+    {
+        m_documents.erase(it);
+        it = m_documents.end();
+    }
     if (it == m_documents.end())
-        it = m_documents.emplace(path, PdfiumDocument(path, password.empty() ? nullptr : password.c_str())).first;
-    return it->second;
+    {
+        it = m_documents
+                 .emplace(path, OpenDocument{.document = PdfiumDocument(path, password.empty() ? nullptr : password.c_str()),
+                                             .time     = time,
+                                             .size     = size})
+                 .first;
+    }
+    return it->second.document;
 }
 
 void RenderThread::Context::close(const std::filesystem::path& path)
@@ -132,7 +148,7 @@ void RenderThread::Context::unblock(const std::filesystem::path& path)
     m_blocked.erase(path);
 }
 
-RenderThread::RenderThread() : m_thread([this](std::stop_token stop) { work(stop); })
+RenderThread::RenderThread(std::chrono::milliseconds idle_close) : m_idle_close(idle_close), m_thread([this](std::stop_token stop) { work(stop); })
 {
 }
 
@@ -176,14 +192,27 @@ void RenderThread::enqueue(std::function<void(Context&)> job, Queue where)
 
 void RenderThread::work(std::stop_token stop)
 {
-    Context context;
+    Context    context;
+    const auto queued = [this] { return !m_jobs.empty(); };
     while (true)
     {
         std::function<void(Context&)> job;
         {
             std::unique_lock lock(m_mutex);
-            if (!m_wake.wait(lock, stop, [this] { return !m_jobs.empty(); }))
+            // The waits return true while jobs are left, also once the thread should stop
+            const bool busy = m_wake.wait_for(lock, stop, m_idle_close, queued);
+            if (stop.stop_requested())
                 break;
+            if (!busy)
+            {
+                // Nothing to do for a while: let go of the files, so other programs can replace
+                // them. Opening one again costs little next to rendering.
+                lock.unlock();
+                context.close_all();
+                lock.lock();
+                if (!m_wake.wait(lock, stop, queued) || stop.stop_requested())
+                    break;
+            }
             job = std::move(m_jobs.front().job);
             m_jobs.pop_front();
         }
