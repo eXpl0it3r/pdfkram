@@ -1,17 +1,13 @@
 include(FetchContent)
 
-# Third-party code builds without our warnings and doesn't take part in "all" unless something links it
 set(FETCHCONTENT_QUIET ON)
 
-# ---------------------------------------------------------------------------
-# PDFium: the static builds from eXpl0it3r/pdfium-static, /MT for release configurations and
-# /MTd with iterator debugging for Debug
-# ---------------------------------------------------------------------------
-set(PDFKRAM_PDFIUM_RELEASE "https://github.com/eXpl0it3r/pdfium-static/releases/download/chromium%2F8125")
+# Debug needs the /MTd package, the iterator debugging level has to match
+set(PDFKRAM_PDFIUM_RELEASE "https://github.com/eXpl0it3r/pdfium-static/releases/download/chromium%2F8165")
 set(PDFKRAM_PDFIUM_URL "${PDFKRAM_PDFIUM_RELEASE}/pdfium-win-x64-static-mt.zip" CACHE STRING "URL of the release package")
-set(PDFKRAM_PDFIUM_SHA256 513e47350b0819a359528ffb98ac8c907b46f86745736fb1bc74aaa47e3c6e7b CACHE STRING "SHA256 of the release package")
+set(PDFKRAM_PDFIUM_SHA256 1af66ae45333bbacc3b8a2b785705c6bcc8e2a465cf33e78aea71ffbdc09f902 CACHE STRING "SHA256 of the release package")
 set(PDFKRAM_PDFIUM_DEBUG_URL "${PDFKRAM_PDFIUM_RELEASE}/pdfium-win-x64-static-mtd.zip" CACHE STRING "URL of the debug package")
-set(PDFKRAM_PDFIUM_DEBUG_SHA256 7ccae3c84a529dc1f2066fafdd735dfc42f23b95801a58dcf367e9f01f33059d CACHE STRING "SHA256 of the debug package")
+set(PDFKRAM_PDFIUM_DEBUG_SHA256 0671026fd49cccc33b0a17b42f52b5d86c4391f0a85ec00690a2ec08107fc395 CACHE STRING "SHA256 of the debug package")
 set(PDFKRAM_PDFIUM_ARCHIVE "" CACHE PATH "A local release package (zip or folder), used instead of the download")
 set(PDFKRAM_PDFIUM_DEBUG_ARCHIVE "" CACHE PATH "A local debug package (zip or folder), used instead of the download")
 
