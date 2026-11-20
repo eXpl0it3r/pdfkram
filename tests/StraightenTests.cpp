@@ -122,6 +122,34 @@ TEST_CASE("Saving a straightened page turns its content and trims its crop box",
     CHECK_FALSE(pdf.anyWarnings());
 }
 
+TEST_CASE("Trimming a page whose crop box reaches past its media box trims the visible area", "[straighten][assembler]")
+{
+    const TestPdf  plain(1);
+    const TempPath source("wide_crop.pdf");
+    const TempPath output("trimmed.pdf");
+    {
+        QPDF pdf;
+        pdf.processFile(pdfkram::to_utf8(plain.path()).c_str());
+        QPDFObjectHandle page = pdf.getAllPages().front();
+        page.replaceKey("/CropBox", QPDFObjectHandle::newArray(QPDFObjectHandle::Rectangle(-50, -50, 150, 250)));
+        QPDFWriter writer(pdf, pdfkram::to_utf8(source.path()).c_str());
+        writer.write();
+    }
+    pdfkram::Document document;
+    document.add_file(source.path());
+    document.pages()[0].adjust = PageAdjust{.left = 0.1, .top = 0.2};
+    pdfkram::assemble(document, output.path());
+
+    QPDF pdf;
+    pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+    // The fractions are of the 100 x 200 media box, which is all that shows
+    const QPDFObjectHandle::Rectangle box = pdf.getAllPages().front().getKey("/CropBox").getArrayAsRectangle();
+    CHECK(box.llx == Catch::Approx(10.0));
+    CHECK(box.lly == Catch::Approx(0.0));
+    CHECK(box.urx == Catch::Approx(100.0));
+    CHECK(box.ury == Catch::Approx(160.0));
+}
+
 TEST_CASE("Blank pages are found, pages with a little text aren't", "[blank]")
 {
     Image page{.width = 800, .height = 1000};

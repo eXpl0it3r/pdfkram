@@ -211,6 +211,10 @@ int image_frame_count(const std::filesystem::path& path)
     ComPtr<IWICBitmapDecoder>  decoder;
     if (FAILED(wic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder)))
         throw std::runtime_error(std::format("Can't read {} as an image", to_utf8(path)));
+    // The frames of an animated GIF are only the patches that change, not pages
+    GUID container{};
+    if (SUCCEEDED(decoder->GetContainerFormat(&container)) && container == GUID_ContainerFormatGif)
+        return 1;
     UINT count = 0;
     check(decoder->GetFrameCount(&count), "Counting the image frames");
     return static_cast<int>(count);
@@ -511,6 +515,8 @@ void write_file(const std::filesystem::path& path, std::span<const std::uint8_t>
 {
     std::ofstream file(path, std::ios::binary);
     file.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+    // The last buffered bytes only reach the disk here, and may fail to
+    file.close();
     if (!file)
         throw std::runtime_error(std::format("Can't write {}", to_utf8(path)));
 }

@@ -76,6 +76,10 @@ std::vector<std::size_t> parse_page_ranges(std::string_view text, std::size_t pa
 
 std::vector<std::vector<std::size_t>> parse_page_groups(std::string_view text, std::size_t page_count)
 {
+    // "z" and an open end would stand for page 0
+    if (page_count == 0)
+        throw std::invalid_argument("The document has no pages");
+
     std::vector<std::vector<std::size_t>> groups;
     while (true)
     {

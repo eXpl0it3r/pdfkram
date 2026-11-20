@@ -314,6 +314,8 @@ int straighten(std::span<const std::string> arguments)
         straightened += page.adjust.angle != 0.0 ? 1 : 0;
         trimmed += page.adjust.left + page.adjust.top + page.adjust.right + page.adjust.bottom > 0.0 ? 1 : 0;
     }
+    // An open file can't be replaced, and the output may be the input
+    pdf.reset();
     assemble(document, path_from_utf8(options.positional[1]), nullptr, g_writing);
     std::println("Straightened {} and trimmed the edges of {} of {} pages, wrote {}", straightened, trimmed, pages.size(), options.positional[1]);
     return 0;
@@ -358,6 +360,8 @@ int remove_blank(std::span<const std::string> arguments)
     for (std::size_t position : blank)
         numbers += std::format("{}{}", numbers.empty() ? "" : ", ", position + 1);
     document.remove_pages(blank);
+    // An open file can't be replaced, and the output may be the input
+    pdf.reset();
     assemble(document, path_from_utf8(options.positional[1]), nullptr, g_writing);
     if (blank.empty())
         std::println("No blank pages, wrote {}", options.positional[1]);

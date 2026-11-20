@@ -219,6 +219,7 @@ constexpr Translation German[] = {
     {"Writing {}…", "{} wird geschrieben…"},
     {"{} ({} of {})", "{} ({} von {})"},
     {"Saving failed: {}", "Speichern fehlgeschlagen: {}"},
+    {"{} is open, save the selected pages under another name", "{} ist geöffnet, bitte die ausgewählten Seiten unter einem anderen Namen speichern"},
     {"Saved {}", "{} gespeichert"},
     {"Saved {} files to {}", "{} Dateien in {} gespeichert"},
     {" ({:.1Lf} MB, shrank {} of {} images from {:.1Lf} to {:.1Lf} MB)", " ({:.1Lf} MB, {} von {} Bildern von {:.1Lf} auf {:.1Lf} MB verkleinert)"},

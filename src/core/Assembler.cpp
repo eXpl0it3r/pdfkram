@@ -317,11 +317,21 @@ void apply_adjust(QPDF& pdf, QPDFPageObjectHelper page, const PageAdjust& adjust
     if (adjust.empty())
         return;
 
-    QPDFObjectHandle::Rectangle box = page.getCropBox(false, false).getArrayAsRectangle();
-    if (box.llx > box.urx)
-        std::swap(box.llx, box.urx);
-    if (box.lly > box.ury)
-        std::swap(box.lly, box.ury);
+    const auto normalized = [](QPDFObjectHandle::Rectangle box) {
+        if (box.llx > box.urx)
+            std::swap(box.llx, box.urx);
+        if (box.lly > box.ury)
+            std::swap(box.lly, box.ury);
+        return box;
+    };
+    const QPDFObjectHandle::Rectangle media = normalized(page.getMediaBox(false).getArrayAsRectangle());
+    QPDFObjectHandle::Rectangle       box   = normalized(page.getCropBox(false, false).getArrayAsRectangle());
+    box.llx = std::max(box.llx, media.llx);
+    box.lly = std::max(box.lly, media.lly);
+    box.urx = std::min(box.urx, media.urx);
+    box.ury = std::min(box.ury, media.ury);
+    if (box.llx >= box.urx || box.lly >= box.ury)
+        box = media;
     const double width  = box.urx - box.llx;
     const double height = box.ury - box.lly;
 

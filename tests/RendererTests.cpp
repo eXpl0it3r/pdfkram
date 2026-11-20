@@ -52,3 +52,52 @@ TEST_CASE("Rendering on the render thread", "[renderer]")
     auto page_count = thread.run([&](RenderThread::Context& context) { return context.document(file.path()).page_count(); });
     CHECK(page_count.get() == 3);
 }
+
+TEST_CASE("Dropping the droppable jobs keeps the others", "[renderer]")
+{
+    RenderThread       thread;
+    std::promise<void> release;
+    // Holds the thread, so the jobs below are still queued when they get dropped
+    auto busy      = thread.run([gate = release.get_future().share()](RenderThread::Context&) { gate.wait(); });
+    auto thumbnail = thread.run_droppable([](RenderThread::Context&) { return 1; });
+    auto kept      = thread.run([](RenderThread::Context&) { return 2; });
+    auto first     = thread.run_first([](RenderThread::Context&) { return 3; });
+
+    thread.drop_droppable();
+    release.set_value();
+
+    CHECK(kept.get() == 2);
+    CHECK(first.get() == 3);
+    CHECK_THROWS_AS(thumbnail.get(), std::future_error);
+    busy.get();
+}
+
+TEST_CASE("A blocked file isn't opened until it's unblocked", "[renderer]")
+{
+    const pdfkram::test::TestPdf file(2);
+    RenderThread                 thread;
+    const auto pages = [&](RenderThread::Context& context) { return context.document(file.path()).page_count(); };
+
+    thread.run([&](RenderThread::Context& context) { context.block(file.path()); }).get();
+    CHECK_THROWS(thread.run(pages).get());
+    thread.run([&](RenderThread::Context& context) { context.unblock(file.path()); }).get();
+    CHECK(thread.run(pages).get() == 2);
+}
+
+TEST_CASE("Closing all files lets other programs replace them", "[renderer]")
+{
+    const pdfkram::test::TestPdf  two(2);
+    const pdfkram::test::TestPdf  three(3);
+    const pdfkram::test::TempPath copy("replaced.pdf");
+    std::filesystem::copy_file(two.path(), copy.path());
+
+    RenderThread thread;
+    const auto   pages = [&](RenderThread::Context& context) { return context.document(copy.path()).page_count(); };
+    CHECK(thread.run(pages).get() == 2);
+
+    // Open, the file can't be written
+    CHECK_THROWS(std::filesystem::copy_file(three.path(), copy.path(), std::filesystem::copy_options::overwrite_existing));
+    thread.run([](RenderThread::Context& context) { context.close_all(); }).get();
+    std::filesystem::copy_file(three.path(), copy.path(), std::filesystem::copy_options::overwrite_existing);
+    CHECK(thread.run(pages).get() == 3);
+}

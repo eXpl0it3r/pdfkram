@@ -44,13 +44,19 @@ public:
     class Context
     {
     public:
-        /// Opens the file on first use and keeps it open
+        /// Opens the file on first use and keeps it open. Throws for a blocked file.
         const PdfiumDocument& document(const std::filesystem::path& path, const std::string& password = {});
         void                  close(const std::filesystem::path& path);
+        void                  close_all();
+
+        /// Closes the file and keeps it closed until unblock(), e.g. while a save replaces it
+        void block(const std::filesystem::path& path);
+        void unblock(const std::filesystem::path& path);
 
     private:
         PdfiumLibrary                                   m_library;
         std::map<std::filesystem::path, PdfiumDocument> m_documents;
+        std::set<std::filesystem::path>                 m_blocked;
     };
 
     RenderThread();
@@ -64,38 +70,61 @@ public:
     template <typename Job>
     auto run(Job job) -> std::future<decltype(job(std::declval<Context&>()))>
     {
-        using Result = decltype(job(std::declval<Context&>()));
-        auto task    = std::make_shared<std::packaged_task<Result(Context&)>>(std::move(job));
-        auto future  = task->get_future();
-        enqueue([task](Context& context) { (*task)(context); });
-        return future;
+        return queue(std::move(job), Queue::Last);
     }
 
     /// run(), ahead of the jobs already waiting
     template <typename Job>
     auto run_first(Job job) -> std::future<decltype(job(std::declval<Context&>()))>
     {
-        using Result = decltype(job(std::declval<Context&>()));
-        auto task    = std::make_shared<std::packaged_task<Result(Context&)>>(std::move(job));
-        auto future  = task->get_future();
-        enqueue([task](Context& context) { (*task)(context); }, true);
-        return future;
+        return queue(std::move(job), Queue::First);
+    }
+
+    /// run(), for a job that drop_droppable() may throw away before it starts, e.g. a thumbnail
+    template <typename Job>
+    auto run_droppable(Job job) -> std::future<decltype(job(std::declval<Context&>()))>
+    {
+        return queue(std::move(job), Queue::Droppable);
     }
 
     /// Renders a page of a PDF file
     std::future<Image> render(std::filesystem::path path, int index, int rotation, RenderOptions options, std::string password = {});
 
-    /// Drops the jobs that haven't started yet; their futures report std::future_errc::broken_promise
-    void clear_pending();
+    /// Drops the jobs from run_droppable() that haven't started yet; their futures report
+    /// std::future_errc::broken_promise. Every other job still runs.
+    void drop_droppable();
 
 private:
-    void enqueue(std::function<void(Context&)> job, bool first = false);
+    enum class Queue
+    {
+        Last,
+        First,
+        Droppable,
+    };
+
+    struct Queued
+    {
+        std::function<void(Context&)> job;
+        bool                          droppable = false;
+    };
+
+    template <typename Job>
+    auto queue(Job job, Queue where) -> std::future<decltype(job(std::declval<Context&>()))>
+    {
+        using Result = decltype(job(std::declval<Context&>()));
+        auto task    = std::make_shared<std::packaged_task<Result(Context&)>>(std::move(job));
+        auto future  = task->get_future();
+        enqueue([task](Context& context) { (*task)(context); }, where);
+        return future;
+    }
+
+    void enqueue(std::function<void(Context&)> job, Queue where);
     void work(std::stop_token stop);
 
-    std::mutex                                    m_mutex;
-    std::condition_variable_any                   m_wake;
-    std::deque<std::function<void(Context&)>>     m_jobs;
-    std::jthread                                  m_thread;
+    std::mutex                  m_mutex;
+    std::condition_variable_any m_wake;
+    std::deque<Queued>          m_jobs;
+    std::jthread                m_thread;
 };
 
 } // namespace pdfkram

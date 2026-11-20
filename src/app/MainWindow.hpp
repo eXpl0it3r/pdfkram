@@ -65,6 +65,8 @@ private:
     /// Pixels of the longer edge thumbnails get rendered at for the tile size
     [[nodiscard]] int thumbnail_edge() const;
     void request_thumbnail(PageItem& item);
+    /// Drops the thumbnail renders still queued and asks for every thumbnail again
+    void rerender_thumbnails();
 
     /// The selected positions, or the position of `item` when it isn't part of the selection
     [[nodiscard]] std::vector<std::size_t> targets(const PageItem* item = nullptr) const;

@@ -2,6 +2,7 @@
 
 #include "core/ImageCodec.hpp"
 #include "core/Straighten.hpp"
+#include "core/Utf8.hpp"
 
 import std;
 
@@ -101,6 +102,9 @@ Image render_page(const PdfiumDocument& document, int index, int rotation, const
 
 const PdfiumDocument& RenderThread::Context::document(const std::filesystem::path& path, const std::string& password)
 {
+    if (m_blocked.contains(path))
+        throw std::runtime_error(std::format("{} is being saved", to_utf8(path)));
+
     auto it = m_documents.find(path);
     if (it == m_documents.end())
         it = m_documents.emplace(path, PdfiumDocument(path, password.empty() ? nullptr : password.c_str())).first;
@@ -110,6 +114,22 @@ const PdfiumDocument& RenderThread::Context::document(const std::filesystem::pat
 void RenderThread::Context::close(const std::filesystem::path& path)
 {
     m_documents.erase(path);
+}
+
+void RenderThread::Context::close_all()
+{
+    m_documents.clear();
+}
+
+void RenderThread::Context::block(const std::filesystem::path& path)
+{
+    close(path);
+    m_blocked.insert(path);
+}
+
+void RenderThread::Context::unblock(const std::filesystem::path& path)
+{
+    m_blocked.erase(path);
 }
 
 RenderThread::RenderThread() : m_thread([this](std::stop_token stop) { work(stop); })
@@ -129,24 +149,27 @@ std::future<Image> RenderThread::render(std::filesystem::path path, int index, i
     });
 }
 
-void RenderThread::clear_pending()
+void RenderThread::drop_droppable()
 {
-    std::deque<std::function<void(Context&)>> dropped;
+    std::vector<Queued> dropped;
     {
         const std::lock_guard lock(m_mutex);
-        dropped.swap(m_jobs);
+        const auto            kept = std::ranges::stable_partition(m_jobs, [](const Queued& queued) { return !queued.droppable; });
+        std::ranges::move(kept, std::back_inserter(dropped));
+        m_jobs.erase(kept.begin(), kept.end());
     }
     // Destroying the jobs outside the lock breaks their promises
 }
 
-void RenderThread::enqueue(std::function<void(Context&)> job, bool first)
+void RenderThread::enqueue(std::function<void(Context&)> job, Queue where)
 {
     {
         const std::lock_guard lock(m_mutex);
-        if (first)
-            m_jobs.push_front(std::move(job));
+        Queued queued{.job = std::move(job), .droppable = where == Queue::Droppable};
+        if (where == Queue::First)
+            m_jobs.push_front(std::move(queued));
         else
-            m_jobs.push_back(std::move(job));
+            m_jobs.push_back(std::move(queued));
     }
     m_wake.notify_one();
 }
@@ -161,7 +184,7 @@ void RenderThread::work(std::stop_token stop)
             std::unique_lock lock(m_mutex);
             if (!m_wake.wait(lock, stop, [this] { return !m_jobs.empty(); }))
                 break;
-            job = std::move(m_jobs.front());
+            job = std::move(m_jobs.front().job);
             m_jobs.pop_front();
         }
         job(context);

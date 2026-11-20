@@ -19,6 +19,9 @@ where, and writes a new PDF from it.
 
 Fast web view and Leave out metadata stay ticked until you untick them, for every file you save.
 
+Saving all pages over one of the open files is fine, PDFKram goes on with the saved file. Selected
+pages and split parts can't go over an open file, since the pages left out still come from it.
+
 ## Split Into Separate Files
 
 ![The split dialog for Spinoff 1999, set to split at the bookmarks into 9 files](../assets/screenshots/split-dialog-light.png#only-light)
@@ -50,7 +53,9 @@ The **Export** menu, or a page's context menu, writes pages as images:
 - **Pages as images…** renders the selected pages, or all, as PNG or JPEG at a resolution you
   pick, 150 DPI by default, into a folder.
 - **Embedded images…** writes the images inside the PDFs as they're stored, JPEGs byte for byte,
-  without rendering anything.
+  without rendering anything. They're named after the file and the page, like `scan_p1_1.jpg`.
+  When two open files have the same name, the file's place in the list goes after it, like
+  `scan_2_p1_1.jpg`.
 
 The same operations are on the [command line](../command-line.md): `pages`, `split`, `to-images`
 and `extract-images`.

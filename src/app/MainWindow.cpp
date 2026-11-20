@@ -796,7 +796,9 @@ void MainWindow::open_files()
 void MainWindow::new_document(const std::vector<std::filesystem::path>& files)
 {
     close_view();
-    m_renderer.clear_pending();
+    // The old files' thumbnails aren't needed any more, nor are the files
+    m_renderer.drop_droppable();
+    m_renderer.run([](RenderThread::Context& context) { context.close_all(); });
     m_restoring = true; // not a step: the history starts over
     m_pages.erase(0, m_pages.size());
     m_restoring = false;
@@ -1048,9 +1050,13 @@ ui::Handling MainWindow::view_wheel(const ui::PointerEvent& e)
 void MainWindow::set_tile_size(double size)
 {
     m_tile_size = std::clamp(size, MinTileSize, MaxTileSize);
-
     // Renders still queued are for the old size; the new ones go in page order
-    m_renderer.clear_pending();
+    rerender_thumbnails();
+}
+
+void MainWindow::rerender_thumbnails()
+{
+    m_renderer.drop_droppable();
     for (PageItem& item : m_pages)
     {
         item.thumbnail->requested_rotation = item.thumbnail->shown_rotation;
@@ -1080,7 +1086,7 @@ void MainWindow::request_thumbnail(PageItem& item)
     item.thumbnail->requested_edge     = edge;
 
     const Source& source = m_document.sources()[item.ref.source];
-    m_renderer.run([home = m_window.ref(), thumbnail = item.thumbnail, source, ref = item.ref, edge](RenderThread::Context& context) {
+    m_renderer.run_droppable([home = m_window.ref(), thumbnail = item.thumbnail, source, ref = item.ref, edge](RenderThread::Context& context) {
         ui::Bitmap bitmap;
         try
         {
@@ -1606,6 +1612,13 @@ void MainWindow::duplicate(const std::vector<std::size_t>& positions)
             continue;
         PageItem copy = m_pages[position];
         copy.id       = m_next_id++;
+        // A thumbnail of its own, or turning the copy would turn the original's tile too
+        const Thumbnail& original      = *m_pages[position].thumbnail;
+        copy.thumbnail                 = std::make_shared<Thumbnail>();
+        copy.thumbnail->image          = original.image.get();
+        copy.thumbnail->shown_rotation = original.shown_rotation;
+        copy.thumbnail->shown_adjust   = original.shown_adjust;
+        copy.thumbnail->shown_edge     = original.shown_edge;
         m_pages.insert(insert_at, std::move(copy));
         copies.push_back(insert_at++);
     }
@@ -2044,6 +2057,32 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
         report(tr("Still busy with the last save"), ui::InfoBarSeverity::Warning);
         co_return;
     }
+
+    const std::vector<Source> sources = m_document.sources();
+    const WriteOptions        writing = m_settings.writing;
+    const ui::WindowRef       home    = m_window.ref();
+
+    // An output may replace one of the sources, which the renderer keeps open
+    std::vector<std::filesystem::path> replaced;
+    for (const std::filesystem::path& output : outputs)
+    {
+        for (const Source& source : sources)
+        {
+            std::error_code error;
+            if (std::filesystem::equivalent(output, source.path, error) && !std::ranges::contains(replaced, source.path))
+                replaced.push_back(source.path);
+        }
+    }
+    // Only a save of all pages can go on with the saved file; the pages that weren't saved would be
+    // lost, or point into a file that changed
+    if (!replaced.empty() && !whole)
+    {
+        m_close_after_save = false;
+        report(trf("{} is open, save the selected pages under another name", to_utf8(replaced.front().filename())),
+               ui::InfoBarSeverity::Error);
+        co_return;
+    }
+
     // The pages as they are saved; changes made while it runs stay unsaved
     if (m_settle_pending)
         settle();
@@ -2051,36 +2090,22 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
     m_busy   = true;
     m_status = outputs.size() == 1 ? trf("Saving {}…", to_utf8(outputs.front().filename())) : trf("Saving {} files…", outputs.size());
 
-    const std::vector<Source> sources = m_document.sources();
-    const WriteOptions        writing = m_settings.writing;
-    const ui::WindowRef       home    = m_window.ref();
-
-    // An output may replace one of the sources, which the renderer keeps open
-    bool replaces_source = false;
-    for (const std::filesystem::path& output : outputs)
-    {
-        for (const Source& source : sources)
-        {
-            std::error_code error;
-            if (std::filesystem::equivalent(output, source.path, error))
-                replaces_source = true;
-        }
-    }
-    // Thumbnails still waiting would open the files again
-    if (replaces_source)
-        m_renderer.clear_pending();
-    std::future<void> closed = m_renderer.run([sources](RenderThread::Context& context) {
+    // The replaced files stay closed until the save is done: a thumbnail, the page view or a copy
+    // that opens one again would keep it from being replaced
+    std::future<void> closed = m_renderer.run([sources, replaced](RenderThread::Context& context) {
         for (const Source& source : sources)
             context.close(source.path);
+        for (const std::filesystem::path& path : replaced)
+            context.block(path);
     });
 
     co_await ui::on_background();
 
     std::string   error;
     CompressStats stats;
-    closed.wait();
     try
     {
+        closed.get();
         for (std::size_t i = 0; i < outputs.size(); ++i)
         {
             const std::string name = to_utf8(outputs[i].filename());
@@ -2121,10 +2146,23 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
 
     m_busy     = false;
     m_progress = std::nullopt;
+    if (!replaced.empty())
+    {
+        m_renderer.run([replaced](RenderThread::Context& context) {
+            for (const std::filesystem::path& path : replaced)
+                context.unblock(path);
+        });
+    }
     if (!error.empty())
     {
         m_close_after_save = false;
         report(trf("Saving failed: {}", error), ui::InfoBarSeverity::Error);
+        // Renders asked for while the files were blocked came back empty
+        if (!replaced.empty())
+        {
+            rerender_thumbnails();
+            render_view(m_view_edge);
+        }
     }
     else
     {
@@ -2144,7 +2182,7 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
         if (whole)
             m_saved = saving;
         // The pages of the replaced file changed, so continue with what was saved
-        if (replaces_source && outputs.size() == 1)
+        if (!replaced.empty())
             new_document({outputs.front()});
         if (m_close_after_save)
         {
@@ -2257,11 +2295,23 @@ ui::FireAndForget MainWindow::extract_embedded(std::vector<std::size_t> position
         co_return;
 
     run_job(tr("Extracting images…"), [pages, sources = m_document.sources(), folder = *folder](RenderThread::Context& context) {
+        // Files of the same name from different folders get their number, or one would overwrite
+        // the other's images. Windows doesn't tell case apart in file names.
+        const auto folded = [](std::string text) {
+            std::ranges::transform(text, text.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; });
+            return text;
+        };
+        std::map<std::string, int> stems;
+        for (const auto& [index, indices] : pages)
+            ++stems[folded(to_utf8(sources[index].path.stem()))];
+
         std::size_t count = 0;
         for (const auto& [index, indices] : pages)
         {
-            const Source& source = sources[index];
-            count += extract_images(context.document(source.path, source.password), indices, folder, to_utf8(source.path.stem())).size();
+            const Source&     source = sources[index];
+            const std::string stem   = to_utf8(source.path.stem());
+            const std::string name   = stems[folded(stem)] > 1 ? std::format("{}_{}", stem, index + 1) : stem;
+            count += extract_images(context.document(source.path, source.password), indices, folder, name).size();
         }
         return trn(count, "Extracted {} image to {}", "Extracted {} images to {}", to_utf8(folder));
     });

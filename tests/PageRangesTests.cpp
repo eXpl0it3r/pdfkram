@@ -29,6 +29,13 @@ TEST_CASE("Malformed page ranges", "[ranges]")
     CHECK_THROWS_AS(parse_page_ranges("a-b", 5), std::invalid_argument);
 }
 
+TEST_CASE("Page ranges of a document without pages", "[ranges]")
+{
+    CHECK_THROWS_AS(parse_page_ranges("z", 0), std::invalid_argument);
+    CHECK_THROWS_AS(parse_page_ranges("-", 0), std::invalid_argument);
+    CHECK_THROWS_AS(parse_page_groups("1-", 0), std::invalid_argument);
+}
+
 TEST_CASE("Page groups", "[ranges]")
 {
     const auto groups = parse_page_groups("1-2,3,4-", 5);

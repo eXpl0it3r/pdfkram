@@ -20,6 +20,10 @@ Datei wohin kommt, und schreibt daraus ein neues PDF.
 Schnelle Webanzeige und Metadaten weglassen bleiben angehakt, bis sie wieder abgewählt werden, für
 jede gespeicherte Datei.
 
+Alle Seiten über eine der geöffneten Dateien zu speichern geht, PDFKram macht mit der gespeicherten
+Datei weiter. Ausgewählte Seiten und aufgeteilte Teile können nicht über eine geöffnete Datei
+gespeichert werden, da die weggelassenen Seiten noch aus ihr kommen.
+
 ## In einzelne Dateien aufteilen
 
 ![Der Dialog zum Aufteilen für Spinoff 1999, eingestellt auf Aufteilen an den Lesezeichen in 9 Dateien](../../assets/screenshots/split-dialog-de-light.png#only-light)
@@ -52,7 +56,9 @@ Das Menü **Exportieren** oder das Kontextmenü einer Seite schreibt Seiten als 
 - **Seiten als Bilder…** rendert die ausgewählten oder alle Seiten als PNG oder JPEG mit einer
   wählbaren Auflösung, standardmässig 150 DPI, in einen Ordner.
 - **Eingebettete Bilder…** schreibt die Bilder in den PDFs so, wie sie gespeichert sind, JPEGs
-  Byte für Byte, ohne etwas zu rendern.
+  Byte für Byte, ohne etwas zu rendern. Sie heissen nach der Datei und der Seite, etwa
+  `scan_p1_1.jpg`. Haben zwei geöffnete Dateien denselben Namen, folgt darauf die Stelle der Datei
+  in der Liste, etwa `scan_2_p1_1.jpg`.
 
 Dieselben Funktionen gibt es auf der [Kommandozeile](../command-line.md): `pages`, `split`,
 `to-images` und `extract-images`.

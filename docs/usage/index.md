@@ -1,20 +1,22 @@
 # Usage
 
-Run `pdfkram.exe` without arguments, or with files to open, and it shows its window. For the
-same operations in a terminal or a script, see the [command line](../command-line.md). The pages of
-every file you open show as thumbnails in one grid, in the order they'll be saved in.
+Start `pdfkram.exe` without arguments, or with the files you want to open, and it shows its window.
+The pages of every file you open show up as thumbnails in one grid, in the order they'll be saved
+in. To do the same in a terminal or a script, see the [command line](../command-line.md).
 
 ![The window with Spinoff 1999 and the Apollo 11 press kit open, 347 pages from 2 files, the command bar above the pages](../assets/screenshots/window-light.png#only-light)
 ![The window with Spinoff 1999 and the Apollo 11 press kit open, 347 pages from 2 files, the command bar above the pages](../assets/screenshots/window-dark.png#only-dark)
 
 ## Opening Files
 
-- **Open** starts over with the files you pick, **Add** puts their pages after the ones already
-  there. Add also has **Blank page**, which puts an empty page at the end.
-- Drop PDFs and images on the window. Dropped on the pages, they go in where the gap opens. The
-  bands at the top and the bottom that show while dragging put them first or last.
-- Images (JPEG, PNG, TIFF, BMP, GIF and WebP) become pages of their own, as large as the image
-  at its resolution. JPEGs go in as they are, without encoding them again.
+- **Open** starts over with the files you pick. **Add** puts their pages after the ones already
+  there and also has **Blank page**, which puts an empty page at the end.
+- Drop PDFs and images on the window. If you drop them on the pages, they go in where the gap
+  opens. While you drag, bands show up at the top and the bottom, and dropping on them puts the
+  files first or last.
+- Images (JPEG, PNG, TIFF, BMP, GIF and WebP) become pages of their own, as large as the image at
+  its resolution. JPEGs go in as they are and aren't encoded again. An animated GIF gives one page
+  with its first frame.
 
 ## The Command Bar
 
