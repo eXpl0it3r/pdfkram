@@ -130,23 +130,6 @@ ui::Bitmap render_bitmap(RenderThread::Context& context, const Source& source, c
     return bitmap;
 }
 
-// The middle `width` x `height` pixels of an image, or all of it when it's smaller
-Image middle(const Image& image, int width, int height)
-{
-    width  = std::min(width, image.width);
-    height = std::min(height, image.height);
-    Image part{.width = width, .height = height};
-    part.rgba.resize(static_cast<std::size_t>(width) * height * 4);
-    const int left = (image.width - width) / 2;
-    const int top  = (image.height - height) / 2;
-    for (int y = 0; y < height; ++y)
-    {
-        const std::uint8_t* from = &image.rgba[(static_cast<std::size_t>(y + top) * image.width + left) * 4];
-        std::copy(from, from + static_cast<std::size_t>(width) * 4, &part.rgba[static_cast<std::size_t>(y) * width * 4]);
-    }
-    return part;
-}
-
 std::string size_text(std::uintmax_t bytes)
 {
     return bytes < 1'000'000 ? trf("{} KB", (bytes + 500) / 1000) : trf("{:.1Lf} MB", bytes / 1e6);
@@ -984,8 +967,8 @@ std::string MainWindow::page_label(const PageItem& item) const
     const Source& source = m_document.sources()[item.ref.source];
     if (source.kind == Source::Kind::Blank)
         return tr("Blank page");
-    return source.kind == Source::Kind::Image ? to_utf8(source.path.filename())
-                                              : std::format("{} · {}", to_utf8(source.path.stem()), item.ref.index + 1);
+    return source.kind == Source::Kind::Image ? to_utf8(source.file().filename())
+                                              : std::format("{} · {}", to_utf8(source.file().stem()), item.ref.index + 1);
 }
 
 void MainWindow::open_view(std::size_t position)
@@ -1632,8 +1615,8 @@ void MainWindow::update_compare(const std::shared_ptr<ComparePreview>& preview, 
             // The middle of the page enlarged: 240 x 200 DIPs at twice the pixels, 192 DPI
             constexpr int Width  = 480;
             constexpr int Height = 400;
-            before  = to_bitmap(middle(render_page(context.document(plain), 0, 0, {.dpi = 192.0}), Width, Height));
-            after   = to_bitmap(middle(render_page(context.document(compressed), 0, 0, {.dpi = 192.0}), Width, Height));
+            before  = to_bitmap(render_middle(context.document(plain), 0, 192.0, Width, Height));
+            after   = to_bitmap(render_middle(context.document(compressed), 0, 192.0, Width, Height));
             caption = trf("Page {} of {}: {} now, {} compressed", position + 1, count, size_text(std::filesystem::file_size(plain)),
                           size_text(std::filesystem::file_size(compressed)));
         } catch (const std::exception& exception)
@@ -1748,6 +1731,7 @@ ui::FireAndForget MainWindow::about()
     // Every text is set when the controls get built, so build them again
     use_language(chosen.value_or(system_language()));
     m_window.set_content(build_content());
+    set_up_taskbar();
     update_title();
 }
 
@@ -1762,7 +1746,7 @@ std::filesystem::path MainWindow::first_file() const
     for (const PageItem& item : m_pages)
     {
         if (const Source& source = m_document.sources()[item.ref.source]; source.kind != Source::Kind::Blank)
-            return source.path;
+            return source.file();
     }
     return {};
 }
@@ -2085,7 +2069,9 @@ ui::FireAndForget MainWindow::split()
         }
         else if (mode.get().value_or(0) == 0)
         {
-            const std::size_t size = static_cast<std::size_t>(std::max(1.0, every.get().value_or(1.0)));
+            // Capped before the conversion, which a huge typed number would overflow
+            const double      typed = std::max(1.0, every.get().value_or(1.0));
+            const std::size_t size  = static_cast<std::size_t>(std::min(typed, static_cast<double>(std::max<std::size_t>(m_pages.size(), 1))));
             for (std::size_t first = 0; first < m_pages.size(); first += size)
             {
                 groups.emplace_back();
@@ -2162,7 +2148,8 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
 
     // The replaced files stay closed until the save is done: a thumbnail, the page view or a copy
     // that opens one again would keep it from being replaced
-    std::future<void> closed = m_renderer.run([sources, replaced](RenderThread::Context& context) {
+    // Ahead of the thumbnails still waiting, which would hold the save up
+    std::future<void> closed = m_renderer.run_first([sources, replaced](RenderThread::Context& context) {
         for (const Source& source : sources)
             context.close(source.path);
         for (const std::filesystem::path& path : replaced)
@@ -2257,9 +2244,10 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
         report(std::move(message), ui::InfoBarSeverity::Success);
         if (whole)
             m_saved = saving;
+        const bool changed = whole && !same_pages(page_list(), saving);
         if (!replaced.empty())
         {
-            if (same_pages(page_list(), saving))
+            if (!changed)
             {
                 // The replaced file's pages changed, so go on with what was saved
                 remove_files(copies);
@@ -2281,8 +2269,17 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
         }
         if (m_close_after_save)
         {
-            m_window.force_close();
-            co_return;
+            // Closing would lose what changed while it saved
+            if (changed)
+            {
+                m_close_after_save = false;
+                report(tr("The pages changed while saving, so the window stays open"), ui::InfoBarSeverity::Warning);
+            }
+            else
+            {
+                m_window.force_close();
+                co_return;
+            }
         }
     }
     update_history();
@@ -2335,14 +2332,54 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
     };
     m_settings.exporting = options;
     save_settings(m_settings);
+
+    const std::vector<PageRef>         refs    = page_refs(positions);
+    const std::vector<Source>          sources = m_document.sources();
+    std::vector<std::filesystem::path> files;
+    const std::size_t                  digits = std::to_string(refs.size()).size();
+    for (std::size_t i = 0; i < refs.size(); ++i)
+    {
+        const Source&     source = sources[refs[i].source];
+        const std::string name   = source.kind == Source::Kind::Blank ? "blank" : to_utf8(source.file().stem());
+        files.push_back(*folder / path_from_utf8(std::format("{}_{:0{}}{}", name, i + 1, digits, extension(options.format))));
+    }
+    // An image page's own file may have such a name, and writing over it would lose the page
+    for (const std::filesystem::path& file : files)
+    {
+        for (const Source& source : sources)
+        {
+            std::error_code error;
+            if (source.kind != Source::Kind::Blank &&
+                (std::filesystem::equivalent(file, source.path, error) || std::filesystem::equivalent(file, source.file(), error)))
+            {
+                report(trf("{} is one of the open files, choose another folder", to_utf8(file.filename())), ui::InfoBarSeverity::Error);
+                co_return;
+            }
+        }
+    }
+    const auto existing = std::ranges::count_if(files, [](const std::filesystem::path& file) {
+        std::error_code error;
+        return std::filesystem::exists(file, error);
+    });
+    if (existing > 0)
+    {
+        const ui::DialogResult replace = co_await ui::show_dialog(m_window, ui::Dialog{
+            .title          = trn(static_cast<std::size_t>(existing), "{} file is already in the folder", "{} files are already in the folder"),
+            .default_button = ui::DialogDefaultButton::Close,
+            .primary        = {.text = tr("Replace")},
+            .close          = {.text = tr("Cancel")},
+            .content        = ui::Text{.text = to_utf8(*folder)},
+        });
+        if (replace != ui::DialogResult::Primary)
+            co_return;
+    }
+
     run_job(trn(positions.size(), "Exporting {} page…", "Exporting {} pages…"),
-            [refs = page_refs(positions), sources = m_document.sources(), options, folder = *folder](RenderThread::Context& context) {
-                const std::size_t digits = std::to_string(refs.size()).size();
+            [refs, sources, options, files, folder = *folder](RenderThread::Context& context) {
                 for (std::size_t i = 0; i < refs.size(); ++i)
                 {
-                    const Source&               source = sources[refs[i].source];
-                    const std::string           name   = source.kind == Source::Kind::Blank ? "blank" : to_utf8(source.path.stem());
-                    const std::filesystem::path file   = folder / path_from_utf8(std::format("{}_{:0{}}{}", name, i + 1, digits, extension(options.format)));
+                    const Source&                source = sources[refs[i].source];
+                    const std::filesystem::path& file   = files[i];
                     if (source.kind == Source::Kind::Image)
                     {
                         // At the resolution asked for, as large as the page is, but never past the image's own pixels
@@ -2405,7 +2442,7 @@ ui::FireAndForget MainWindow::extract_embedded(std::vector<std::size_t> position
         for (const auto& [index, indices] : pages)
         {
             const Source&               source = sources[index];
-            const std::filesystem::path stem   = source.path.stem();
+            const std::filesystem::path stem   = source.file().stem();
             const auto                  same   = std::ranges::count_if(seen, [&](const std::filesystem::path& other) { return same_name(other, stem); });
             seen.push_back(stem);
             const std::string name = same > 0 ? std::format("{}_{}", to_utf8(stem), same + 1) : to_utf8(stem);
@@ -2464,7 +2501,7 @@ void MainWindow::update_title()
     for (std::size_t i = 0; i < m_pages.size(); ++i)
     {
         if (const Source& source = m_document.sources()[m_pages[i].ref.source]; source.kind != Source::Kind::Blank)
-            used.insert(source.path);
+            used.insert(source.file());
     }
 
     if (m_pages.size() == 0)

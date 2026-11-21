@@ -1,18 +1,21 @@
 # Command Line
 
 `pdfkram.exe` runs on the command line when its first argument is a command. Without arguments, or
-with only files, it opens its window instead.
+with only files, it opens its window instead and reports there which files it can't open.
 
 ```
 pdfkram <command> <arguments> [options]
 ```
 
-`pdfkram help` lists every command, `pdfkram version` shows the versions of PDFKram, PDFium and
-qpdf, and `pdfkram licenses` prints the licenses of the third-party software in it.
+Three commands tell you about the program itself:
+
+- `pdfkram help` lists every command
+- `pdfkram version` shows the versions of PDFKram, PDFium and qpdf
+- `pdfkram licenses` prints the licenses of the third-party software in it
 
 ## Page Ranges
 
-Commands that take pages take them as ranges, counted from 1:
+You give pages as ranges, counted from 1, wherever a command takes them:
 
 | Range | Pages |
 |---|---|

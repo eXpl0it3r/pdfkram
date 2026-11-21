@@ -556,14 +556,13 @@ bool wants_cli(const std::vector<std::string>& args)
     if (find_command(args[1]))
         return true;
 
-    // Files only (e.g. "Open with" or files dropped on the exe) open in the UI
-    for (std::size_t i = 1; i < args.size(); ++i)
-    {
-        std::error_code error;
-        if (!std::filesystem::is_regular_file(path_from_utf8(args[i]), error))
-            return true;
-    }
-    return false;
+    // Files go to the UI even when they're missing, started from Explorer there's no console to
+    // report that. A word without a dot or a path separator can only be a mistyped command.
+    const std::string& first = args[1];
+    if (first.starts_with('-'))
+        return true;
+    std::error_code error;
+    return !std::filesystem::exists(path_from_utf8(first), error) && first.find_first_of("./\\:") == std::string::npos;
 }
 
 int run(const std::vector<std::string>& args)

@@ -1,19 +1,22 @@
 # Kommandozeile
 
 `pdfkram.exe` läuft auf der Kommandozeile, wenn das erste Argument ein Befehl ist. Ohne Argumente
-oder nur mit Dateien öffnet sich stattdessen das Fenster. Die Befehle und ihre Ausgaben sind
-englisch.
+oder nur mit Dateien öffnet sich stattdessen das Fenster und meldet, welche Dateien sich nicht
+öffnen lassen. Die Befehle und ihre Ausgaben sind auf Englisch.
 
 ```
 pdfkram <command> <arguments> [options]
 ```
 
-`pdfkram help` listet alle Befehle, `pdfkram version` zeigt die Versionen von PDFKram, PDFium und
-qpdf, und `pdfkram licenses` gibt die Lizenzen der verwendeten Software aus.
+Drei Befehle geben Auskunft über das Programm selbst:
+
+- `pdfkram help` listet alle Befehle
+- `pdfkram version` zeigt die Versionen von PDFKram, PDFium und qpdf
+- `pdfkram licenses` gibt die Lizenzen der verwendeten Software aus
 
 ## Seitenbereiche
 
-Befehle, die Seiten nehmen, nehmen sie als Bereiche, ab 1 gezählt:
+Wo ein Befehl Seiten nimmt, werden sie als Bereiche angegeben, ab 1 gezählt:
 
 | Bereich | Seiten |
 |---|---|

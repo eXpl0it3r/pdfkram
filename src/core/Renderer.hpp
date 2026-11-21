@@ -28,6 +28,10 @@ struct RenderOptions
 [[nodiscard]] Image render_page(const PdfiumDocument& document, int index, int rotation, const RenderOptions& options,
                                 const PageAdjust& adjust = {});
 
+/// The middle `width` x `height` pixels of a page rendered at `dpi`, the whole page when it's
+/// smaller, without rendering the rest. Throws std::runtime_error.
+[[nodiscard]] Image render_middle(const PdfiumDocument& document, int index, double dpi, int width, int height);
+
 /// Gives the bytes to render a `width` x `height` page into, 4 per pixel and `width * 4` per row
 using PixelAllocator = std::function<std::span<std::uint8_t>(int width, int height)>;
 

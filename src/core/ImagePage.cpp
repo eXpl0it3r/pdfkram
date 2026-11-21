@@ -89,6 +89,8 @@ QPDFObjectHandle make_image_page(QPDF& pdf, const std::filesystem::path& path, i
     int              width    = 0;
     int              height   = 0;
     int              rotation = 0;
+    double           dpi_x    = info.dpi_x;
+    double           dpi_y    = info.dpi_y;
     const bool       turned   = info.orientation == 3 || info.orientation == 6 || info.orientation == 8;
     if (info.is_jpeg && (info.orientation == 1 || turned))
     {
@@ -107,11 +109,14 @@ QPDFObjectHandle make_image_page(QPDF& pdf, const std::filesystem::path& path, i
                               : make_raw_image(pdf, pixels);
         width  = pixels.width;
         height = pixels.height;
+        // Turned upright already, so the file's horizontal resolution is the page's vertical one
+        if (info.orientation >= 5)
+            std::swap(dpi_x, dpi_y);
     }
 
-    // The resolution belongs to the stored pixels, before any rotation
-    const double page_width  = width * 72.0 / sane_dpi(info.dpi_x);
-    const double page_height = height * 72.0 / sane_dpi(info.dpi_y);
+    // The resolution belongs to the pixels as they're stored, before /Rotate turns them
+    const double page_width  = width * 72.0 / sane_dpi(dpi_x);
+    const double page_height = height * 72.0 / sane_dpi(dpi_y);
 
     QPDFObjectHandle page = pdf.makeIndirectObject(QPDFObjectHandle::parse(
         std::format("<< /Type /Page /MediaBox [0 0 {:.4f} {:.4f}] /Resources << >> >>", page_width, page_height)));

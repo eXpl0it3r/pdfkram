@@ -87,6 +87,28 @@ TEST_CASE("A PNG becomes a lossless page", "[images]")
     CHECK(page.rgba[(10 * 40 + 35) * 4 + 2] == 0xFF);
 }
 
+TEST_CASE("An image used twice is stored once", "[images]")
+{
+    const TempPath png("twice.png");
+    const TempPath output("twice.pdf");
+    pdfkram::write_file(png.path(), pdfkram::encode_image(test_image(), pdfkram::ImageFormat::Png));
+
+    pdfkram::Document document;
+    document.add_file(png.path());
+    document.pages().push_back({.source = 0, .index = 0, .rotation = 90});
+    pdfkram::assemble(document, output.path());
+
+    QPDF pdf;
+    pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+    const std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
+    REQUIRE(pages.size() == 2);
+    const auto image = [](QPDFObjectHandle page) { return page.getKey("/Resources").getKey("/XObject").getKey("/Im0").getObjGen(); };
+    CHECK(image(pages[0]) == image(pages[1]));
+    // Turning the second leaves the first as it was
+    CHECK(pages[0].getKey("/Rotate").isNull());
+    CHECK(pages[1].getKey("/Rotate").getIntValue() == 90);
+}
+
 TEST_CASE("Compressing a PNG page keeps it lossless when a JPEG wouldn't be smaller", "[images][compress]")
 {
     // Flat colors, which Flate packs far smaller than any JPEG

@@ -36,6 +36,24 @@ TEST_CASE("Rendering a page", "[renderer]")
     }
 }
 
+TEST_CASE("Rendering the middle of a page", "[renderer]")
+{
+    const pdfkram::test::TestPdf  file(2);
+    const pdfkram::PdfiumLibrary  library;
+    const pdfkram::PdfiumDocument document(file.path());
+
+    // 101 x 200 points at 144 DPI is 202 x 400 pixels, of which the middle 100 x 100
+    const pdfkram::Image part = pdfkram::render_middle(document, 1, 144.0, 100, 100);
+    CHECK(part.width == 100);
+    CHECK(part.height == 100);
+    CHECK(part.rgba.size() == 100u * 100u * 4u);
+    // Larger than the page, it's the page
+    const pdfkram::Image whole = pdfkram::render_middle(document, 1, 144.0, 1000, 1000);
+    CHECK(whole.width == 202);
+    CHECK(whole.height == 400);
+    CHECK(whole.rgba == pdfkram::render_page(document, 1, 0, {.dpi = 144.0}).rgba);
+}
+
 TEST_CASE("Rendering on the render thread", "[renderer]")
 {
     const pdfkram::test::TestPdf file(3);

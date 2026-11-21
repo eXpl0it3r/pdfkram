@@ -284,7 +284,10 @@ ImageUse describe(QPDFObjectHandle image, const Placement& placement)
     use.masked      = dict.hasKey("/Mask") || dict.hasKey("/SMask");
     const bool depth = use.indexed ? use.bits == 1 || use.bits == 2 || use.bits == 4 || use.bits == 8
                                    : use.bits == 8 || (use.bits == 1 && use.components == 1);
-    use.supported    = decodable && !mask && !(dict.hasKey("/Mask") && dict.getKey("/Mask").isArray()) && !dict.hasKey("/Decode") &&
+    // A soft mask with /Matte has to keep the image's size and colors, which compressing changes
+    const QPDFObjectHandle soft  = dict.getKey("/SMask");
+    const bool             matte = soft.isStream() && soft.getDict().hasKey("/Matte");
+    use.supported    = decodable && !mask && !matte && !(dict.hasKey("/Mask") && dict.getKey("/Mask").isArray()) && !dict.hasKey("/Decode") &&
                     use.width > 0 && use.height > 0 && use.components != 0 && depth;
     return use;
 }

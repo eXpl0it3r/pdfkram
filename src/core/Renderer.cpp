@@ -83,6 +83,32 @@ void render_page_bgra(const PdfiumDocument& document, int index, int rotation, c
     FPDF_RenderPageBitmap(bitmap.get(), page.get(), 0, 0, pixel_width, pixel_height, turns, FPDF_ANNOT);
 }
 
+Image render_middle(const PdfiumDocument& document, int index, double dpi, int width, int height)
+{
+    const std::unique_ptr<fpdf_page_t__, PageCloser> page(FPDF_LoadPage(document.get(), index));
+    if (!page)
+        throw std::runtime_error(std::format("Can't load page {}", index + 1));
+
+    // The whole page's size in pixels, of which only the window gets a bitmap
+    const double scale       = dpi / 72.0;
+    const int    page_width  = std::max(1, static_cast<int>(std::lround(FPDF_GetPageWidthF(page.get()) * scale)));
+    const int    page_height = std::max(1, static_cast<int>(std::lround(FPDF_GetPageHeightF(page.get()) * scale)));
+    Image        image{.width = std::min(width, page_width), .height = std::min(height, page_height)};
+    image.rgba.resize(static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height) * 4);
+
+    const std::unique_ptr<fpdf_bitmap_t__, BitmapCloser> bitmap(
+        FPDFBitmap_CreateEx(image.width, image.height, FPDFBitmap_BGRA, image.rgba.data(), image.width * 4));
+    if (!bitmap)
+        throw std::runtime_error(std::format("Can't allocate a {} x {} bitmap", image.width, image.height));
+    FPDFBitmap_FillRect(bitmap.get(), 0, 0, image.width, image.height, 0xFFFF'FFFF);
+    // Drawn shifted up and left, so the middle lands in the bitmap and PDFium clips the rest
+    FPDF_RenderPageBitmap(bitmap.get(), page.get(), -(page_width - image.width) / 2, -(page_height - image.height) / 2, page_width, page_height, 0,
+                          FPDF_ANNOT);
+    for (std::size_t i = 0; i < image.rgba.size(); i += 4)
+        std::swap(image.rgba[i], image.rgba[i + 2]);
+    return image;
+}
+
 Image render_page(const PdfiumDocument& document, int index, int rotation, const RenderOptions& options, const PageAdjust& adjust)
 {
     Image image;

@@ -16,12 +16,16 @@ struct Source
         Blank, ///< An empty page, no file
     };
 
-    std::filesystem::path path;
+    std::filesystem::path path;     ///< What the pages are read from
+    std::filesystem::path original; ///< The file as it was opened, when `path` is a copy of it
     Kind                  kind       = Kind::Pdf;
     int                   page_count = 0;
     std::string           password; ///< For encrypted PDFs
     double                width  = 0.0; ///< Of a blank page, in points
     double                height = 0.0;
+
+    /// The file to name things after and show, which stays the opened one when `path` is a copy
+    [[nodiscard]] const std::filesystem::path& file() const { return original.empty() ? path : original; }
 };
 
 /// Straightening and trimming of a page, as it shows before PageRef::rotation turns it. Saving
@@ -63,7 +67,13 @@ public:
     std::size_t blank_source(double width, double height);
     /// Takes the source's pages from `path` from now on, a file with the same content, e.g. a copy
     /// made before the original got replaced
-    void relocate_source(std::size_t index, std::filesystem::path path) { m_sources.at(index).path = std::move(path); }
+    void relocate_source(std::size_t index, std::filesystem::path path)
+    {
+        Source& source = m_sources.at(index);
+        if (source.original.empty())
+            source.original = source.path;
+        source.path = std::move(path);
+    }
 
     [[nodiscard]] const std::vector<Source>&  sources() const { return m_sources; }
     [[nodiscard]] const std::vector<PageRef>& pages() const { return m_pages; }

@@ -72,6 +72,39 @@ void resolve_named_links(Input& input, QPDFPageObjectHelper page)
     }
 }
 
+// Gives `page`, a page used once more, annotations of its own instead of sharing them with the
+// first use, which editing one would change on both. Popups keep pointing at their own parents.
+void copy_annotations(QPDF& pdf, QPDFObjectHandle page)
+{
+    QPDFObjectHandle annotations = page.getKey("/Annots");
+    if (!annotations.isArray())
+        return;
+
+    std::map<QPDFObjGen, QPDFObjectHandle> copies;
+    std::vector<QPDFObjectHandle>          own;
+    for (QPDFObjectHandle annotation : annotations.getArrayAsVector())
+    {
+        if (!annotation.isDictionary())
+            continue;
+        QPDFObjectHandle copy = pdf.makeIndirectObject(annotation.shallowCopy());
+        if (annotation.isIndirect())
+            copies.emplace(annotation.getObjGen(), copy);
+        own.push_back(copy);
+    }
+    for (QPDFObjectHandle copy : own)
+    {
+        if (copy.hasKey("/P"))
+            copy.replaceKey("/P", page);
+        for (const char* key : {"/Popup", "/Parent"})
+        {
+            const QPDFObjectHandle linked = copy.getKey(key);
+            if (const auto it = linked.isIndirect() ? copies.find(linked.getObjGen()) : copies.end(); it != copies.end())
+                copy.replaceKey(key, it->second);
+        }
+    }
+    page.replaceKey("/Annots", QPDFObjectHandle::newArray(own));
+}
+
 // Names got resolved before copying, so a name that's still here didn't resolve in its own file
 bool destination_is_alive(QPDFObjectHandle destination, const std::set<QPDFObjGen>& pages)
 {
@@ -406,18 +439,28 @@ static std::vector<Input*> build_pages(QPDF& pdf, std::map<std::filesystem::path
     QPDFPageDocumentHelper     out_pages(pdf);
     QPDFAcroFormDocumentHelper out_forms(pdf);
     std::vector<Input*>        order;
+    // Each use copies the unturned page, so the pixels are stored once however often it's used
+    std::map<std::pair<std::filesystem::path, int>, QPDFObjectHandle> image_pages;
 
     for (const PageRef& ref : pages)
     {
         if (ref.source >= sources.size())
             throw std::runtime_error(std::format("Page refers to source {}, but there are only {}", ref.source, sources.size()));
 
-        if (sources[ref.source].kind != Source::Kind::Pdf)
+        if (sources[ref.source].kind == Source::Kind::Image)
         {
-            out_pages.addPage(QPDFPageObjectHelper(sources[ref.source].kind == Source::Kind::Image
-                                                       ? make_image_page(pdf, sources[ref.source].path, ref.index)
-                                                       : make_blank_page(pdf, sources[ref.source])),
-                              false);
+            auto made = image_pages.find({sources[ref.source].path, ref.index});
+            if (made == image_pages.end())
+                made = image_pages.emplace(std::pair{sources[ref.source].path, ref.index}, make_image_page(pdf, sources[ref.source].path, ref.index)).first;
+            out_pages.addPage(QPDFPageObjectHelper(made->second).shallowCopyPage(), false);
+            apply_adjust(pdf, QPDFPageObjectHelper(pdf.getAllPages().back()), ref.adjust);
+            if (ref.rotation != 0)
+                QPDFPageObjectHelper(pdf.getAllPages().back()).rotatePage(normalize_rotation(ref.rotation), true);
+            continue;
+        }
+        if (sources[ref.source].kind == Source::Kind::Blank)
+        {
+            out_pages.addPage(QPDFPageObjectHelper(make_blank_page(pdf, sources[ref.source])), false);
             apply_adjust(pdf, QPDFPageObjectHelper(pdf.getAllPages().back()), ref.adjust);
             if (ref.rotation != 0)
                 QPDFPageObjectHelper(pdf.getAllPages().back()).rotatePage(normalize_rotation(ref.rotation), true);
@@ -429,8 +472,9 @@ static std::vector<Input*> build_pages(QPDF& pdf, std::map<std::filesystem::path
         if (ref.index < 0 || static_cast<std::size_t>(ref.index) >= input.pages.size())
             throw std::runtime_error(std::format("{} has no page {}", to_utf8(sources[ref.source].path), ref.index + 1));
 
-        QPDFPageObjectHelper page = input.pages[static_cast<std::size_t>(ref.index)];
-        if (input.copied[static_cast<std::size_t>(ref.index)])
+        QPDFPageObjectHelper page  = input.pages[static_cast<std::size_t>(ref.index)];
+        const bool           again = input.copied[static_cast<std::size_t>(ref.index)];
+        if (again)
             page = page.shallowCopyPage();
         else
             resolve_named_links(input, page);
@@ -442,6 +486,8 @@ static std::vector<Input*> build_pages(QPDF& pdf, std::map<std::filesystem::path
         input.placed.emplace(input.pages[static_cast<std::size_t>(ref.index)].getObjectHandle().getObjGen(), new_page);
         if (input.forms->hasAcroForm())
             out_forms.fixCopiedAnnotations(new_page, page.getObjectHandle(), *input.forms);
+        else if (again)
+            copy_annotations(pdf, new_page);
         apply_adjust(pdf, QPDFPageObjectHelper(new_page), ref.adjust);
         if (ref.rotation != 0)
             QPDFPageObjectHelper(new_page).rotatePage(normalize_rotation(ref.rotation), true);

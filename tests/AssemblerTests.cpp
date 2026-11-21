@@ -141,6 +141,31 @@ TEST_CASE("Links survive while their target does", "[assembler]")
     }
 }
 
+TEST_CASE("A page used twice gets annotations of its own", "[assembler]")
+{
+    const TestPdf  file(3, {.link_first_to_last = true});
+    const TempPath output("twice.pdf");
+
+    Document document;
+    document.add_file(file.path());
+    document.pages() = {{.index = 0}, {.index = 2}, {.index = 0}};
+    assemble(document, output.path());
+
+    QPDF pdf;
+    pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+    const std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
+    const QPDFObjectHandle first  = pages[0].getKey("/Annots");
+    const QPDFObjectHandle second = pages[2].getKey("/Annots");
+    REQUIRE(first.isArray());
+    REQUIRE(second.isArray());
+    REQUIRE(first.getArrayNItems() == 1);
+    REQUIRE(second.getArrayNItems() == 1);
+    CHECK(first.getArrayItem(0).getObjGen() != second.getArrayItem(0).getObjGen());
+    // Both still lead to the last page
+    CHECK(second.getArrayItem(0).getKey("/Dest").getArrayItem(0).getObjGen() == pages[1].getObjGen());
+    CHECK(passes_check(output.path()));
+}
+
 TEST_CASE("Links to named destinations survive while their target does", "[assembler]")
 {
     const TestPdf  file(3, {.named_links = true});
