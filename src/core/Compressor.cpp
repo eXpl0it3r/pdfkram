@@ -335,11 +335,11 @@ bool replace_with_layers(QPDFObjectHandle image, const RasterImage& pixels, cons
     QPDFObjectHandle fore = color_image(foreground, layers->foreground);
     fore.getDict().replaceKey("/Mask", mask_image);
 
-    // Only optional content (a layer the image is on) still applies to the form
+    // These apply to a form too. /Metadata is gone already when the metadata gets removed.
     QPDFObjectHandle dict = image.getDict();
     for (const std::string& key : dict.getKeys())
     {
-        if (key != "/OC")
+        if (key != "/OC" && key != "/StructParent" && key != "/Metadata")
             dict.removeKey(key);
     }
     image.replaceStreamData("/Bg Do /Fg Do\n", QPDFObjectHandle::newNull(), QPDFObjectHandle::newNull());

@@ -83,7 +83,8 @@ public:
     /// move), keeping their order
     void move_pages(std::vector<std::size_t> indices, std::size_t target);
     void remove_pages(std::vector<std::size_t> indices);
-    void rotate_pages(const std::vector<std::size_t>& indices, int degrees);
+    /// Turns each page at `indices` once, also one that's in there twice
+    void rotate_pages(std::vector<std::size_t> indices, int degrees);
 
     [[nodiscard]] static bool is_image_file(const std::filesystem::path& path);
 

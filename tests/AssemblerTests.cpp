@@ -141,6 +141,40 @@ TEST_CASE("Links survive while their target does", "[assembler]")
     }
 }
 
+TEST_CASE("A bookmark that opens a web page comes along", "[assembler][bookmarks]")
+{
+    const TestPdf  plain(2, {.bookmarks = true});
+    const TempPath source("website.pdf");
+    const TempPath output("website_out.pdf");
+    {
+        QPDF pdf;
+        pdf.processFile(pdfkram::to_utf8(plain.path()).c_str());
+        QPDFObjectHandle outlines = pdf.getRoot().getKey("/Outlines");
+        QPDFObjectHandle last     = outlines.getKey("/Last");
+        QPDFObjectHandle website  = pdf.makeIndirectObject(
+            QPDFObjectHandle::parse("<< /Title (Website) /A << /S /URI /URI (https://example.com) >> >>"));
+        website.replaceKey("/Parent", outlines);
+        website.replaceKey("/Prev", last);
+        last.replaceKey("/Next", website);
+        outlines.replaceKey("/Last", website);
+        outlines.replaceKey("/Count", QPDFObjectHandle::newInteger(outlines.getKey("/Count").getIntValue() + 1));
+        QPDFWriter writer(pdf, pdfkram::to_utf8(source.path()).c_str());
+        writer.write();
+    }
+
+    Document document;
+    document.add_file(source.path());
+    document.pages() = {{.index = 0}};
+    assemble(document, output.path());
+
+    CHECK(bookmarks(output.path()) == std::vector<std::string>{"Page 1 1", "Website 0"});
+    QPDF pdf;
+    pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+    const QPDFObjectHandle action = pdf.getRoot().getKey("/Outlines").getKey("/Last").getKey("/A");
+    CHECK(action.getKey("/URI").getStringValue() == "https://example.com");
+    CHECK(passes_check(output.path()));
+}
+
 TEST_CASE("A page used twice gets annotations of its own", "[assembler]")
 {
     const TestPdf  file(3, {.link_first_to_last = true});

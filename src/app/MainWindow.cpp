@@ -1099,6 +1099,7 @@ void MainWindow::set_tile_size(double size)
 void MainWindow::rerender_thumbnails()
 {
     m_renderer.drop_droppable();
+    ++m_render_round;
     for (PageItem& item : m_pages)
     {
         item.thumbnail->requested_rotation = item.thumbnail->shown_rotation;
@@ -1119,13 +1120,19 @@ int MainWindow::thumbnail_edge() const
 
 void MainWindow::request_thumbnail(PageItem& item)
 {
-    const int edge = thumbnail_edge();
-    if (item.thumbnail->requested_rotation == item.ref.rotation && item.thumbnail->requested_adjust == item.ref.adjust &&
-        item.thumbnail->requested_edge >= edge)
+    const int        edge      = thumbnail_edge();
+    const Thumbnail& thumbnail = *item.thumbnail;
+    // A render asked for before the last drop and not shown yet was thrown away, e.g. for a page
+    // that was only in the undo history then
+    const bool landed = thumbnail.shown_rotation == thumbnail.requested_rotation && thumbnail.shown_adjust == thumbnail.requested_adjust &&
+                        thumbnail.shown_edge == thumbnail.requested_edge;
+    if (thumbnail.requested_rotation == item.ref.rotation && thumbnail.requested_adjust == item.ref.adjust && thumbnail.requested_edge >= edge &&
+        (landed || thumbnail.requested_round == m_render_round))
         return;
     item.thumbnail->requested_rotation = item.ref.rotation;
     item.thumbnail->requested_adjust   = item.ref.adjust;
     item.thumbnail->requested_edge     = edge;
+    item.thumbnail->requested_round    = m_render_round;
 
     const Source& source = m_document.sources()[item.ref.source];
     m_renderer.run_droppable([home = m_window.ref(), thumbnail = item.thumbnail, source, ref = item.ref, edge](RenderThread::Context& context) {
@@ -1161,6 +1168,51 @@ std::vector<std::size_t> MainWindow::targets(const PageItem* item) const
         }
     }
     return selected;
+}
+
+std::optional<ui::Dialog> MainWindow::replace_dialog(const std::vector<std::filesystem::path>& files, const std::filesystem::path& folder)
+{
+    const auto existing = std::ranges::count_if(files, [](const std::filesystem::path& file) {
+        std::error_code error;
+        return std::filesystem::exists(file, error);
+    });
+    if (existing == 0)
+        return std::nullopt;
+    return ui::Dialog{
+        .title          = trn(static_cast<std::size_t>(existing), "{} file is already in the folder", "{} files are already in the folder"),
+        .default_button = ui::DialogDefaultButton::Close,
+        .primary        = {.text = tr("Replace")},
+        .close          = {.text = tr("Cancel")},
+        .content        = ui::Text{.text = to_utf8(folder)},
+    };
+}
+
+std::vector<std::uint64_t> MainWindow::ids_of(const std::vector<std::size_t>& positions) const
+{
+    std::vector<std::uint64_t> ids;
+    for (std::size_t position : positions)
+    {
+        if (position < m_pages.size())
+            ids.push_back(m_pages[position].id);
+    }
+    return ids;
+}
+
+std::vector<std::size_t> MainWindow::positions_of(const std::vector<std::uint64_t>& ids) const
+{
+    std::vector<std::size_t> positions;
+    for (std::uint64_t id : ids)
+    {
+        for (std::size_t position = 0; position < m_pages.size(); ++position)
+        {
+            if (m_pages[position].id == id)
+            {
+                positions.push_back(position);
+                break;
+            }
+        }
+    }
+    return positions;
 }
 
 std::vector<PageRef> MainWindow::page_refs(const std::vector<std::size_t>& positions) const
@@ -1211,10 +1263,11 @@ std::vector<std::size_t> MainWindow::selection_or_all(std::size_t minimum) const
 ui::FireAndForget MainWindow::interleave()
 {
     // A single page selected is no scan to put in order, so that takes them all
-    const std::vector<std::size_t> positions = selection_or_all(2);
+    std::vector<std::size_t> positions = selection_or_all(2);
     if (positions.size() < 2)
         co_return;
-    const std::size_t fronts = (positions.size() + 1) / 2;
+    const std::vector<std::uint64_t> ids    = ids_of(positions);
+    const std::size_t                fronts = (positions.size() + 1) / 2;
 
     ui::Property<std::optional<bool>> reversed{true};
     const ui::DialogResult answer = co_await ui::show_dialog(m_window, ui::Dialog{
@@ -1234,7 +1287,11 @@ ui::FireAndForget MainWindow::interleave()
                     },
             },
     });
-    if (answer != ui::DialogResult::Primary || positions.back() >= m_pages.size())
+    if (answer != ui::DialogResult::Primary)
+        co_return;
+    // The count is what the dialog said, so a page gone meanwhile puts nothing in order
+    positions = positions_of(ids);
+    if (positions.size() != ids.size())
         co_return;
 
     std::vector<PageItem> items;
@@ -1795,7 +1852,7 @@ ui::FireAndForget MainWindow::compress(std::vector<std::size_t> positions, bool 
     m_busy = false;
     update_title();
 
-    // From here on the dialog is modal, so these positions stay right
+    // A page still on its way may land while the dialog is open, so applying looks them up by id again
     positions.clear();
     for (std::size_t position = 0; position < m_pages.size(); ++position)
     {
@@ -1987,6 +2044,11 @@ ui::FireAndForget MainWindow::compress(std::vector<std::size_t> positions, bool 
 
     if (!save)
     {
+        // A page landing while the dialog was open may have moved them
+        positions = positions_of(ids);
+        std::ranges::sort(positions);
+        if (positions.empty())
+            co_return;
         for (std::size_t position : positions)
         {
             if (m_pages[position].ref.compression == current)
@@ -2101,6 +2163,11 @@ ui::FireAndForget MainWindow::split()
                                                                   : std::format("{:0{}} {}.pdf", part + 1, digits, file_name_part(titles[part]))));
         parts.push_back(page_refs(groups[part]));
     }
+    if (std::optional<ui::Dialog> question = replace_dialog(outputs, *folder))
+    {
+        if (co_await ui::show_dialog(m_window, std::move(*question)) != ui::DialogResult::Primary)
+            co_return;
+    }
     write(std::move(outputs), std::move(parts));
 }
 
@@ -2207,14 +2274,16 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
 
     m_busy     = false;
     m_progress = std::nullopt;
-    if (!replaced.empty())
-    {
-        // Ahead of the renders that wait for the files
+    // Ahead of the renders that wait for the files, so it's queued after any asked for here, since
+    // the page view's goes to the front as well
+    const auto unblock = [&] {
+        if (replaced.empty())
+            return;
         m_renderer.run_first([replaced](RenderThread::Context& context) {
             for (const std::filesystem::path& path : replaced)
                 context.unblock(path);
         });
-    }
+    };
     if (!error.empty())
     {
         m_close_after_save = false;
@@ -2226,9 +2295,11 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
             rerender_thumbnails();
             render_view(m_view_edge);
         }
+        unblock();
     }
     else
     {
+        unblock();
         std::string message = outputs.size() == 1 ? trf("Saved {}", to_utf8(outputs.front()))
                                                   : trf("Saved {} files to {}", outputs.size(), to_utf8(outputs.front().parent_path()));
         // Compressed for all pages, or by pages' own settings
@@ -2296,6 +2367,7 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
     }
     if (positions.empty())
         co_return;
+    const std::vector<std::uint64_t> ids = ids_of(positions);
 
     ui::Property<std::optional<double>>      dpi{m_settings.exporting.dpi};
     ui::Property<std::optional<std::size_t>> format{std::size_t{m_settings.exporting.format == ImageFormat::Png ? 0u : 1u}};
@@ -2323,6 +2395,10 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
 
     const std::optional<std::filesystem::path> folder = ui::pick_folder(m_window, {.title = tr("Folder for the images")});
     if (!folder)
+        co_return;
+    // A page landing while the dialog was open may have moved them
+    positions = positions_of(ids);
+    if (positions.empty())
         co_return;
 
     const ExportOptions options{
@@ -2357,20 +2433,9 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
             }
         }
     }
-    const auto existing = std::ranges::count_if(files, [](const std::filesystem::path& file) {
-        std::error_code error;
-        return std::filesystem::exists(file, error);
-    });
-    if (existing > 0)
+    if (std::optional<ui::Dialog> question = replace_dialog(files, *folder))
     {
-        const ui::DialogResult replace = co_await ui::show_dialog(m_window, ui::Dialog{
-            .title          = trn(static_cast<std::size_t>(existing), "{} file is already in the folder", "{} files are already in the folder"),
-            .default_button = ui::DialogDefaultButton::Close,
-            .primary        = {.text = tr("Replace")},
-            .close          = {.text = tr("Cancel")},
-            .content        = ui::Text{.text = to_utf8(*folder)},
-        });
-        if (replace != ui::DialogResult::Primary)
+        if (co_await ui::show_dialog(m_window, std::move(*question)) != ui::DialogResult::Primary)
             co_return;
     }
 
@@ -2431,22 +2496,62 @@ ui::FireAndForget MainWindow::extract_embedded(std::vector<std::size_t> position
     if (!folder)
         co_return;
 
-    run_job(tr("Extracting images…"), [pages, sources = m_document.sources(), folder = *folder](RenderThread::Context& context) {
-        // Files of the same name from different folders are numbered from the second on, or one
-        // would overwrite the other's images. Windows doesn't tell case apart in file names.
-        const auto same_name = [](const std::filesystem::path& a, const std::filesystem::path& b) {
-            return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
-        };
-        std::vector<std::filesystem::path> seen;
-        std::size_t                        count = 0;
+    // Files of the same name from different folders are numbered from the second on, or one would
+    // overwrite the other's images. Windows doesn't tell case apart in file names.
+    const auto same_name = [](std::wstring_view a, std::wstring_view b) {
+        return CompareStringOrdinal(a.data(), static_cast<int>(a.size()), b.data(), static_cast<int>(b.size()), TRUE) == CSTR_EQUAL;
+    };
+    const std::vector<Source>          sources = m_document.sources();
+    std::vector<std::filesystem::path> names; // in the order of `pages`
+    for (const auto& [index, indices] : pages)
+    {
+        const std::filesystem::path stem = sources[index].file().stem();
+        const auto same = std::ranges::count_if(names, [&](const std::filesystem::path& other) { return same_name(other.native(), stem.native()); });
+        names.push_back(same > 0 ? path_from_utf8(std::format("{}_{}", to_utf8(stem), same + 1)) : stem);
+    }
+
+    // The images are named <name>_p<page>_<n>, with an extension only extracting tells
+    std::vector<std::filesystem::path> existing;
+    std::error_code                    error;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(*folder, error))
+    {
+        const std::wstring file = entry.path().filename().native();
+        for (const std::filesystem::path& name : names)
+        {
+            const std::wstring prefix = name.native() + L"_p";
+            if (file.size() > prefix.size() && same_name(std::wstring_view(file).substr(0, prefix.size()), prefix) &&
+                std::iswdigit(file[prefix.size()]))
+            {
+                // An image page's own file may have such a name, and writing over it would lose it
+                for (const Source& source : sources)
+                {
+                    std::error_code ignored;
+                    if (source.kind == Source::Kind::Image && (std::filesystem::equivalent(entry.path(), source.path, ignored) ||
+                                                               std::filesystem::equivalent(entry.path(), source.file(), ignored)))
+                    {
+                        report(trf("{} is one of the open files, choose another folder", to_utf8(entry.path().filename())),
+                               ui::InfoBarSeverity::Error);
+                        co_return;
+                    }
+                }
+                existing.push_back(entry.path());
+                break;
+            }
+        }
+    }
+    if (std::optional<ui::Dialog> question = replace_dialog(existing, *folder))
+    {
+        if (co_await ui::show_dialog(m_window, std::move(*question)) != ui::DialogResult::Primary)
+            co_return;
+    }
+
+    run_job(tr("Extracting images…"), [pages, sources, names, folder = *folder](RenderThread::Context& context) {
+        std::size_t count = 0;
+        std::size_t next  = 0;
         for (const auto& [index, indices] : pages)
         {
-            const Source&               source = sources[index];
-            const std::filesystem::path stem   = source.file().stem();
-            const auto                  same   = std::ranges::count_if(seen, [&](const std::filesystem::path& other) { return same_name(other, stem); });
-            seen.push_back(stem);
-            const std::string name = same > 0 ? std::format("{}_{}", to_utf8(stem), same + 1) : to_utf8(stem);
-            count += extract_images(context.document(source.path, source.password), indices, folder, name).size();
+            const Source& source = sources[index];
+            count += extract_images(context.document(source.path, source.password), indices, folder, to_utf8(names[next++])).size();
         }
         return trn(count, "Extracted {} image to {}", "Extracted {} images to {}", to_utf8(folder));
     });

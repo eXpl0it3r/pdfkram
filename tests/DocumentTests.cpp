@@ -72,5 +72,8 @@ TEST_CASE("Removing and rotating pages", "[document]")
     document.rotate_pages({1}, -180);
     CHECK(document.pages()[0].rotation == 0);
     CHECK(document.pages()[1].rotation == 270);
+    // Named twice, it still turns once
+    document.rotate_pages({0, 0}, 90);
+    CHECK(document.pages()[0].rotation == 90);
     CHECK_THROWS_AS(document.rotate_pages({0}, 45), std::invalid_argument);
 }

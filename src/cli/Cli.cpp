@@ -281,6 +281,23 @@ int interleave(std::span<const std::string> arguments)
     return 0;
 }
 
+// Every page without --pages. Sorted and each page once, a page named twice would count twice.
+std::vector<std::size_t> pages_option(const Options& options, std::size_t page_count)
+{
+    std::vector<std::size_t> pages;
+    if (const auto it = options.named.find("pages"); it != options.named.end())
+        pages = parse_page_ranges(it->second, page_count);
+    else
+    {
+        for (std::size_t i = 0; i < page_count; ++i)
+            pages.push_back(i);
+    }
+    std::ranges::sort(pages);
+    const auto repeated = std::ranges::unique(pages);
+    pages.erase(repeated.begin(), repeated.end());
+    return pages;
+}
+
 int straighten(std::span<const std::string> arguments)
 {
     const Options options = parse_options(arguments);
@@ -296,14 +313,7 @@ int straighten(std::span<const std::string> arguments)
     if (source.kind == Source::Kind::Pdf)
         pdf.emplace(source.path);
 
-    std::vector<std::size_t> pages;
-    if (const auto it = options.named.find("pages"); it != options.named.end())
-        pages = parse_page_ranges(it->second, document.pages().size());
-    else
-    {
-        for (std::size_t i = 0; i < document.pages().size(); ++i)
-            pages.push_back(i);
-    }
+    const std::vector<std::size_t> pages = pages_option(options, document.pages().size());
 
     std::size_t straightened = 0;
     std::size_t trimmed      = 0;
@@ -336,14 +346,7 @@ int remove_blank(std::span<const std::string> arguments)
     if (source.kind == Source::Kind::Pdf)
         pdf.emplace(source.path);
 
-    std::vector<std::size_t> pages;
-    if (const auto it = options.named.find("pages"); it != options.named.end())
-        pages = parse_page_ranges(it->second, document.pages().size());
-    else
-    {
-        for (std::size_t i = 0; i < document.pages().size(); ++i)
-            pages.push_back(i);
-    }
+    const std::vector<std::size_t> pages = pages_option(options, document.pages().size());
 
     std::vector<std::size_t> blank;
     for (std::size_t position : pages)
@@ -464,7 +467,8 @@ int compress(std::span<const std::string> arguments)
         preview = preview_compression(analyze_images(pdf), compression);
     }
     std::println("{}", describe_preview(preview, compression));
-    if (preview.to_change() == 0)
+    // With --web or --no-metadata the file changes anyway
+    if (preview.to_change() == 0 && !g_writing.linearize && !g_writing.remove_metadata)
     {
         std::println("Nothing to compress with these settings, {} isn't written", options.positional[1]);
         return 0;

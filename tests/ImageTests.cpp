@@ -67,6 +67,57 @@ TEST_CASE("A JPEG becomes a page as it is", "[images]")
     CHECK(pdfkram::read_file(files[0]) == data);
 }
 
+TEST_CASE("Extracted palette and black and white images keep their colors", "[images]")
+{
+    const TempPath file("palette.pdf");
+    const TempPath folder("extracted");
+    {
+        QPDF pdf;
+        pdf.emptyPDF();
+        // 2 x 1 pixels, red then blue through a palette
+        QPDFObjectHandle palette = QPDFObjectHandle::newStream(&pdf, std::string("\x00\x01", 2));
+        palette.getDict().replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
+        palette.getDict().replaceKey("/Subtype", QPDFObjectHandle::newName("/Image"));
+        palette.getDict().replaceKey("/Width", QPDFObjectHandle::newInteger(2));
+        palette.getDict().replaceKey("/Height", QPDFObjectHandle::newInteger(1));
+        palette.getDict().replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(8));
+        palette.getDict().replaceKey("/ColorSpace", QPDFObjectHandle::parse("[/Indexed /DeviceRGB 1 <FF00000000FF>]"));
+        // 8 x 1 pixels, white for the four set bits, then black
+        QPDFObjectHandle bilevel = QPDFObjectHandle::newStream(&pdf, std::string("\xF0", 1));
+        bilevel.getDict().replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
+        bilevel.getDict().replaceKey("/Subtype", QPDFObjectHandle::newName("/Image"));
+        bilevel.getDict().replaceKey("/Width", QPDFObjectHandle::newInteger(8));
+        bilevel.getDict().replaceKey("/Height", QPDFObjectHandle::newInteger(1));
+        bilevel.getDict().replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(1));
+        bilevel.getDict().replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceGray"));
+
+        QPDFObjectHandle page = pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Type /Page /MediaBox [0 0 100 100] /Resources << >> >>"));
+        QPDFObjectHandle images = QPDFObjectHandle::newDictionary();
+        images.replaceKey("/Im0", palette);
+        images.replaceKey("/Im1", bilevel);
+        page.getKey("/Resources").replaceKey("/XObject", images);
+        page.replaceKey("/Contents", QPDFObjectHandle::newStream(&pdf, "q 20 0 0 10 0 0 cm /Im0 Do Q q 80 0 0 10 0 50 cm /Im1 Do Q"));
+        QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
+        QPDFWriter writer(pdf, pdfkram::to_utf8(file.path()).c_str());
+        writer.write();
+    }
+
+    const pdfkram::PdfiumLibrary             library;
+    const pdfkram::PdfiumDocument            pdf(file.path());
+    const std::vector<std::filesystem::path> files = pdfkram::extract_images(pdf, {}, folder.path(), "test");
+    REQUIRE(files.size() == 2);
+    const Image colors = pdfkram::decode_thumbnail(files[0], 0, 1 << 20);
+    REQUIRE(colors.width == 2);
+    CHECK(colors.rgba[0] == 0xFF);
+    CHECK(colors.rgba[2] == 0x00);
+    CHECK(colors.rgba[4] == 0x00);
+    CHECK(colors.rgba[6] == 0xFF);
+    const Image bw = pdfkram::decode_thumbnail(files[1], 0, 1 << 20);
+    REQUIRE(bw.width == 8);
+    CHECK(bw.rgba[0] == 0xFF);
+    CHECK(bw.rgba[7 * 4] == 0x00);
+}
+
 TEST_CASE("A PNG becomes a lossless page", "[images]")
 {
     const TempPath png("drawing.png");

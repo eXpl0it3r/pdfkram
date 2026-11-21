@@ -190,18 +190,18 @@ void remove_metadata(QPDF& pdf)
     }
 }
 
-// A bookmark that comes along, with the ones below it
 struct Outline
 {
     std::string          title;
     QPDFObjectHandle     destination; // null for one that only groups others
+    QPDFObjectHandle     action;      // for one leading out of the document, e.g. to a web page
     bool                 open = false;
     QPDFObjectHandle     color; // null for the viewer's own
     int                  style = 0;
     std::vector<Outline> kids;
 };
 
-// `destination` (an explicit one) pointing at `page` instead; how it shows the page stays
+// Keeps the view of an explicit destination (/XYZ, /FitH, ...), anything else becomes /Fit
 QPDFObjectHandle move_destination(QPDFObjectHandle destination, QPDFObjectHandle page)
 {
     std::vector<QPDFObjectHandle> items{page};
@@ -225,20 +225,22 @@ QPDFObjectHandle move_destination(QPDFObjectHandle destination, QPDFObjectHandle
     return QPDFObjectHandle::newArray(items);
 }
 
-// The bookmarks of `items` whose pages went into the output, as `input.placed` says. One whose
-// page didn't come along leaves its own bookmarks in its place; one leading nowhere at all only
-// groups its own and stays while any of them does.
+// A bookmark whose page is left out hands its children up a level. One without a destination
+// stays as a group as long as it keeps a child.
 std::vector<Outline> kept_outlines(std::vector<QPDFOutlineObjectHelper> items, const Input& input, int depth = 0)
 {
     std::vector<Outline> kept;
     for (QPDFOutlineObjectHelper& item : items)
     {
-        // Deeper than any real outline; a loop in a damaged file would go on forever
+        // A damaged file may have a loop in its outline
         std::vector<Outline> kids = depth < 64 ? kept_outlines(item.getKids(), input, depth + 1) : std::vector<Outline>{};
         QPDFObjectHandle     page = item.getDestPage();
         const auto           it   = page.isDictionary() ? input.placed.find(page.getObjGen()) : input.placed.end();
-        const bool           group = item.getDest().isNull() && !kids.empty();
-        if (it == input.placed.end() && !group)
+        // One that opens a web page or a file stays, whatever pages come along
+        const QPDFObjectHandle action = item.getObjectHandle().getKey("/A");
+        const bool             away   = action.isDictionary() && action.getKey("/S").isName() && !action.getKey("/S").isNameAndEquals("/GoTo");
+        const bool             group  = item.getDest().isNull() && !kids.empty();
+        if (it == input.placed.end() && !group && !away)
         {
             std::ranges::move(kids, std::back_inserter(kept));
             continue;
@@ -254,6 +256,23 @@ std::vector<Outline> kept_outlines(std::vector<QPDFOutlineObjectHelper> items, c
                      .style       = style.isInteger() ? static_cast<int>(style.getIntValue()) & 3 : 0,
                      .kids        = std::move(kids),
         };
+        if (away)
+        {
+            // Plain values only, a reference would pull objects of the input along
+            outline.action = QPDFObjectHandle::newDictionary();
+            for (const std::string& key : action.getKeys())
+            {
+                const QPDFObjectHandle value = action.getKey(key);
+                if (value.isName())
+                    outline.action.replaceKey(key, QPDFObjectHandle::newName(value.getName()));
+                else if (value.isString())
+                    outline.action.replaceKey(key, QPDFObjectHandle::newString(value.getStringValue()));
+                else if (value.isBool())
+                    outline.action.replaceKey(key, QPDFObjectHandle::newBool(value.getBoolValue()));
+                else if (value.isInteger())
+                    outline.action.replaceKey(key, QPDFObjectHandle::newInteger(value.getIntValue()));
+            }
+        }
         if (color.isArray() && color.getArrayNItems() == 3)
             outline.color = QPDFObjectHandle::newArray(std::vector<QPDFObjectHandle>{
                 QPDFObjectHandle::newReal(color.getArrayItem(0).getNumericValue(), 3),
@@ -276,6 +295,8 @@ long long link_outlines(QPDF& pdf, QPDFObjectHandle parent, const std::vector<Ou
         node.replaceKey("/Parent", parent);
         if (!outline.destination.isNull())
             node.replaceKey("/Dest", outline.destination);
+        else if (!outline.action.isNull())
+            node.replaceKey("/A", outline.action);
         if (!outline.color.isNull())
             node.replaceKey("/C", outline.color);
         if (outline.style != 0)
@@ -406,10 +427,39 @@ void apply_adjust(QPDF& pdf, QPDFPageObjectHelper page, const PageAdjust& adjust
         const double sin     = std::sin(radians);
         const double cx      = box.llx + width / 2.0;
         const double cy      = box.lly + height / 2.0;
-        page.addPageContents(QPDFObjectHandle::newStream(&pdf, std::format("q {:.6f} {:.6f} {:.6f} {:.6f} {:.4f} {:.4f} cm\n", cos, sin, -sin, cos,
-                                                                           cx - cos * cx + sin * cy, cy - sin * cx - cos * cy)),
+        const double e       = cx - cos * cx + sin * cy;
+        const double f       = cy - sin * cx - cos * cy;
+        page.addPageContents(QPDFObjectHandle::newStream(&pdf, std::format("q {:.6f} {:.6f} {:.6f} {:.6f} {:.4f} {:.4f} cm\n", cos, sin, -sin, cos, e, f)),
                              true);
         page.addPageContents(QPDFObjectHandle::newStream(&pdf, "\nQ\n"), false);
+
+        // Appearances don't turn, so a /Rect only moves its middle, but /QuadPoints of highlighted
+        // text turn corner by corner
+        const auto turned = [&](double x, double y) { return std::pair{cos * x - sin * y + e, sin * x + cos * y + f}; };
+        QPDFObjectHandle annotations = page.getObjectHandle().getKey("/Annots");
+        for (QPDFObjectHandle annotation : annotations.isArray() ? annotations.getArrayAsVector() : std::vector<QPDFObjectHandle>{})
+        {
+            if (!annotation.isDictionary() || !annotation.getKey("/Rect").isArray() || annotation.getKey("/Rect").getArrayNItems() != 4)
+                continue;
+            const QPDFObjectHandle::Rectangle rect = normalized(annotation.getKey("/Rect").getArrayAsRectangle());
+            const auto [x, y] = turned((rect.llx + rect.urx) / 2.0, (rect.lly + rect.ury) / 2.0);
+            const double half_width  = (rect.urx - rect.llx) / 2.0;
+            const double half_height = (rect.ury - rect.lly) / 2.0;
+            annotation.replaceKey("/Rect", QPDFObjectHandle::newArray(QPDFObjectHandle::Rectangle(x - half_width, y - half_height, x + half_width,
+                                                                                                  y + half_height)));
+            const QPDFObjectHandle quads = annotation.getKey("/QuadPoints");
+            if (quads.isArray() && quads.getArrayNItems() % 2 == 0)
+            {
+                std::vector<QPDFObjectHandle> points;
+                for (int i = 0; i + 1 < quads.getArrayNItems(); i += 2)
+                {
+                    const auto [qx, qy] = turned(quads.getArrayItem(i).getNumericValue(), quads.getArrayItem(i + 1).getNumericValue());
+                    points.push_back(QPDFObjectHandle::newReal(qx, 4));
+                    points.push_back(QPDFObjectHandle::newReal(qy, 4));
+                }
+                annotation.replaceKey("/QuadPoints", QPDFObjectHandle::newArray(points));
+            }
+        }
     }
 
     if (adjust.left == 0.0 && adjust.top == 0.0 && adjust.right == 0.0 && adjust.bottom == 0.0)

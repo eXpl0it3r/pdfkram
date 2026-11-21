@@ -13,19 +13,20 @@ import winui;
 namespace pdfkram::app
 {
 
-/// The thumbnail of a page, shared between the page's entries and the render job filling it in
+/// Shared by the copies of a page in the history and the render job that fills it in
 struct Thumbnail
 {
     ui::Property<ui::ImageSource> image;
     int        requested_rotation = -1; ///< Of the last render asked for, -1 before the first
     PageAdjust requested_adjust;
     int        requested_edge = 0; ///< Pixels of the longer edge of the last render asked for
+    /// m_render_round when asked for, a render from an older round was dropped
+    std::uint64_t requested_round = 0;
     int        shown_rotation = -1; ///< Of the render in `image`
     PageAdjust shown_adjust;
     int        shown_edge = 0;
 };
 
-/// One tile in the page grid
 struct PageItem
 {
     std::uint64_t              id = 0;
@@ -71,7 +72,15 @@ private:
 
     /// The selected positions, or the position of `item` when it isn't part of the selection
     [[nodiscard]] std::vector<std::size_t> targets(const PageItem* item = nullptr) const;
+    /// The ids of the pages at `positions`, to find them again after a dialog, during which a page
+    /// still on its way may land and move the others
+    [[nodiscard]] std::vector<std::uint64_t> ids_of(const std::vector<std::size_t>& positions) const;
+    /// Where the pages with `ids` are now, in the order of `ids`, without the ones that are gone
+    [[nodiscard]] std::vector<std::size_t> positions_of(const std::vector<std::uint64_t>& ids) const;
     [[nodiscard]] std::vector<PageRef> page_refs(const std::vector<std::size_t>& positions) const;
+    /// The question whether to replace the `files` that are already there, nothing when none are
+    [[nodiscard]] static std::optional<ui::Dialog> replace_dialog(const std::vector<std::filesystem::path>& files,
+                                                                  const std::filesystem::path& folder);
     [[nodiscard]] std::vector<PageRef> all_page_refs() const;
 
     // ---- history: every change to the pages within one turn of the message loop is one step ----
@@ -200,6 +209,7 @@ private:
     int                              m_view_edge     = 0; ///< Pixels of the longer edge of the render shown or coming
     std::uint64_t                    m_view_render   = 0; ///< Counts renders, so a late one is dropped
     std::uint64_t                    m_next_id = 1;
+    std::uint64_t                    m_render_round = 0; ///< Counts the drops of queued thumbnail renders
     Settings                         m_settings; ///< What the dialogs last used
     /// Copies of files a save replaced while the pages had changed, which the pages now come from
     std::vector<std::filesystem::path> m_source_copies;

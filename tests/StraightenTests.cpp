@@ -122,6 +122,27 @@ TEST_CASE("Saving a straightened page turns its content and trims its crop box",
     CHECK_FALSE(pdf.anyWarnings());
 }
 
+TEST_CASE("Straightening moves the annotations along", "[straighten][assembler]")
+{
+    const TestPdf  source(2, {.link_first_to_last = true});
+    const TempPath output("turned_link.pdf");
+    pdfkram::Document document;
+    document.add_file(source.path());
+    // A quarter turn makes the move easy to tell: the page is 100 x 200, turned about (50, 100)
+    document.pages()[0].adjust = PageAdjust{.angle = 90.0};
+    pdfkram::assemble(document, output.path());
+
+    QPDF pdf;
+    pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+    // The link at [0 0 50 50] has its middle at (25, 25), which turns to (-25, 125)
+    const QPDFObjectHandle::Rectangle rect =
+        pdf.getAllPages().front().getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
+    CHECK(rect.llx == Catch::Approx(-50.0));
+    CHECK(rect.lly == Catch::Approx(100.0));
+    CHECK(rect.urx == Catch::Approx(0.0).margin(1e-6));
+    CHECK(rect.ury == Catch::Approx(150.0));
+}
+
 TEST_CASE("Trimming a page whose crop box reaches past its media box trims the visible area", "[straighten][assembler]")
 {
     const TestPdf  plain(1);

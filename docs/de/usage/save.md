@@ -64,5 +64,8 @@ Das Menü **Exportieren** oder das Kontextmenü einer Seite schreibt Seiten als 
   `scan_p1_1.jpg`. Haben geöffnete Dateien denselben Namen, bekommen die Bilder der zweiten eine 2
   nach dem Namen, etwa `scan_2_p1_1.jpg`, und so weiter.
 
+Aufteilen und beide Exporte fragen, bevor sie Dateien im Ordner ersetzen, und schreiben nie über
+eine der geöffneten Dateien.
+
 Dieselben Funktionen gibt es auf der [Kommandozeile](../command-line.md): `pages`, `split`,
 `to-images` und `extract-images`.

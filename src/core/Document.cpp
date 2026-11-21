@@ -79,8 +79,12 @@ void Document::remove_pages(std::vector<std::size_t> indices)
     }
 }
 
-void Document::rotate_pages(const std::vector<std::size_t>& indices, int degrees)
+void Document::rotate_pages(std::vector<std::size_t> indices, int degrees)
 {
+    // A page named twice, e.g. by overlapping ranges, still turns once
+    std::ranges::sort(indices);
+    const auto repeated = std::ranges::unique(indices);
+    indices.erase(repeated.begin(), repeated.end());
     for (std::size_t index : indices)
     {
         if (index < m_pages.size())

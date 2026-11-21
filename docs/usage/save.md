@@ -59,8 +59,11 @@ The **Export** menu, or a page's context menu, writes pages as images:
   image has.
 - **Embedded images…** writes the images inside the PDFs as they're stored, JPEGs byte for byte,
   without rendering anything. They're named after the file and the page, like `scan_p1_1.jpg`.
-  When open files have the same name, the second one's get a 2 after the name, like
+  When open files have the same name, the images of the second one get a 2 after the name, like
   `scan_2_p1_1.jpg`, and so on.
+
+Splitting and both exports ask before they replace files already in the folder, and never write
+over one of the open files.
 
 The same operations are on the [command line](../command-line.md): `pages`, `split`, `to-images`
 and `extract-images`.
