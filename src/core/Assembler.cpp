@@ -1,7 +1,10 @@
 #include <qpdf/QPDF.hh>
 #include <qpdf/QPDFAcroFormDocumentHelper.hh>
+#include <qpdf/QPDFEmbeddedFileDocumentHelper.hh>
+#include <qpdf/QPDFFileSpecObjectHelper.hh>
 #include <qpdf/QPDFOutlineDocumentHelper.hh>
 #include <qpdf/QPDFPageDocumentHelper.hh>
+#include <qpdf/QPDFPageLabelDocumentHelper.hh>
 #include <qpdf/QPDFPageObjectHelper.hh>
 #include <qpdf/Pl_Flate.hh>
 #include <qpdf/QPDFWriter.hh>
@@ -72,8 +75,7 @@ void resolve_named_links(Input& input, QPDFPageObjectHelper page)
     }
 }
 
-// Gives `page`, a page used once more, annotations of its own instead of sharing them with the
-// first use, which editing one would change on both. Popups keep pointing at their own parents.
+// All uses of a page share its annotations, so changing them for one would change them on all
 void copy_annotations(QPDF& pdf, QPDFObjectHandle page)
 {
     QPDFObjectHandle annotations = page.getKey("/Annots");
@@ -392,6 +394,162 @@ Input& input_for(std::map<std::filesystem::path, Input>& inputs, const Source& s
     return it->second;
 }
 
+// copyForeignObject() only takes indirect objects, so direct arrays and dictionaries are rebuilt
+// around them
+QPDFObjectHandle copy_foreign(QPDF& pdf, QPDFObjectHandle object)
+{
+    if (object.isIndirect())
+        return pdf.copyForeignObject(object);
+    if (object.isArray())
+    {
+        QPDFObjectHandle copy = QPDFObjectHandle::newArray();
+        for (QPDFObjectHandle item : object.getArrayAsVector())
+            copy.appendItem(copy_foreign(pdf, item));
+        return copy;
+    }
+    if (object.isDictionary())
+    {
+        QPDFObjectHandle copy = QPDFObjectHandle::newDictionary();
+        for (const std::string& key : object.getKeys())
+            copy.replaceKey(key, copy_foreign(pdf, object.getKey(key)));
+        return copy;
+    }
+    return object.shallowCopy();
+}
+
+// An e-invoice carries its XML as an attachment, so the attachments have to come along
+void copy_attachments(QPDF& pdf, const std::vector<Input*>& inputs)
+{
+    QPDFEmbeddedFileDocumentHelper out(pdf);
+    for (Input* input : inputs)
+    {
+        QPDFEmbeddedFileDocumentHelper in(*input->pdf);
+        if (!in.hasEmbeddedFiles())
+            continue;
+        for (const auto& [name, file] : in.getEmbeddedFiles())
+        {
+            std::string unique = name;
+            for (int number = 2; out.getEmbeddedFile(unique); ++number)
+                unique = std::format("{} ({})", name, number);
+            out.replaceEmbeddedFile(unique, QPDFFileSpecObjectHelper(copy_foreign(pdf, file->getObjectHandle())));
+        }
+    }
+}
+
+// Page labels, like roman numbers for a preface, stay with their pages. Pages from files without
+// any count on in decimal from where they are.
+void add_page_labels(QPDF& pdf, std::map<std::filesystem::path, Input>& inputs, std::span<const Source> sources,
+                     std::span<const PageRef> pages)
+{
+    std::map<const Input*, std::unique_ptr<QPDFPageLabelDocumentHelper>> helpers;
+    std::vector<QPDFObjectHandle> numbers; // page index, label, page index, label, ...
+    bool                          any = false;
+    for (std::size_t i = 0; i < pages.size(); ++i)
+    {
+        const long long         at     = static_cast<long long>(i);
+        const Source&           source = sources[pages[i].source];
+        QPDFPageLabelDocumentHelper* labels = nullptr;
+        if (source.kind == Source::Kind::Pdf)
+        {
+            const Input& input  = input_for(inputs, source);
+            auto&        helper = helpers[&input];
+            if (!helper)
+                helper = std::make_unique<QPDFPageLabelDocumentHelper>(*input.pdf);
+            if (helper->hasPageLabels())
+                labels = helper.get();
+        }
+        if (labels)
+        {
+            any = true;
+            labels->getLabelsForPageRange(pages[i].index, pages[i].index, at, numbers);
+            continue;
+        }
+        // No new range when the decimal range before already counts up to this page
+        const QPDFObjectHandle last = numbers.empty() ? QPDFObjectHandle::newNull() : numbers.back();
+        if (last.isDictionary() && last.getKey("/S").isNameAndEquals("/D") && !last.getKey("/P").isString() &&
+            last.getKey("/St").isInteger() && last.getKey("/St").getIntValue() + (at - numbers[numbers.size() - 2].getIntValue()) == at + 1)
+            continue;
+        numbers.push_back(QPDFObjectHandle::newInteger(at));
+        numbers.push_back(QPDFObjectHandle::parse(std::format("<< /S /D /St {} >>", at + 1)));
+    }
+    if (!any)
+        return;
+
+    QPDFObjectHandle nums = QPDFObjectHandle::newArray();
+    for (QPDFObjectHandle number : numbers)
+        nums.appendItem(copy_foreign(pdf, number));
+    QPDFObjectHandle tree = QPDFObjectHandle::newDictionary();
+    tree.replaceKey("/Nums", nums);
+    pdf.getRoot().replaceKey("/PageLabels", pdf.makeIndirectObject(tree));
+}
+
+// The first file's default settings win, the layers of the others are appended with their own
+// visibility
+void merge_layers(QPDF& pdf, const std::vector<Input*>& inputs)
+{
+    const auto items = [](QPDFObjectHandle array) { return array.isArray() ? array.getArrayAsVector() : std::vector<QPDFObjectHandle>{}; };
+    const auto append = [&](QPDFObjectHandle dict, const char* key, QPDFObjectHandle more) {
+        if (!dict.getKey(key).isArray())
+            dict.replaceKey(key, QPDFObjectHandle::newArray());
+        QPDFObjectHandle array = dict.getKey(key);
+        for (QPDFObjectHandle item : items(more))
+            array.appendItem(item);
+    };
+    const auto contains = [&](QPDFObjectHandle array, QPDFObjectHandle item) {
+        return std::ranges::any_of(items(array), [&](QPDFObjectHandle other) { return other.isIndirect() && other.getObjGen() == item.getObjGen(); });
+    };
+
+    QPDFObjectHandle merged;
+    for (Input* input : inputs)
+    {
+        QPDFObjectHandle properties = input->pdf->getRoot().getKey("/OCProperties");
+        if (!properties.isDictionary() || !properties.getKey("/OCGs").isArray())
+            continue;
+        QPDFObjectHandle copy = copy_foreign(pdf, properties);
+        if (!copy.getKey("/D").isDictionary())
+            copy.replaceKey("/D", QPDFObjectHandle::newDictionary());
+        if (!merged.isInitialized())
+        {
+            merged = copy;
+            continue;
+        }
+
+        QPDFObjectHandle into = merged.getKey("/D");
+        QPDFObjectHandle from = copy.getKey("/D");
+        if (into.getKey("/Order").isArray() || from.getKey("/Order").isArray())
+        {
+            if (!into.getKey("/Order").isArray())
+                into.replaceKey("/Order", merged.getKey("/OCGs").shallowCopy());
+            append(into, "/Order", from.getKey("/Order").isArray() ? from.getKey("/Order") : copy.getKey("/OCGs"));
+        }
+        append(merged, "/OCGs", copy.getKey("/OCGs"));
+        append(into, "/RBGroups", from.getKey("/RBGroups"));
+        append(into, "/Locked", from.getKey("/Locked"));
+
+        // A layer is only listed under /ON or /OFF where it differs from the merged /BaseState
+        const bool       starts_off = from.getKey("/BaseState").isNameAndEquals("/OFF");
+        const bool       base_off   = into.getKey("/BaseState").isNameAndEquals("/OFF");
+        QPDFObjectHandle listed     = from.getKey(starts_off ? "/ON" : "/OFF");
+        for (QPDFObjectHandle group : items(copy.getKey("/OCGs")))
+        {
+            const bool shows = contains(listed, group) == starts_off;
+            if (shows == base_off)
+                append(into, base_off ? "/ON" : "/OFF", QPDFObjectHandle::newArray({group}));
+        }
+    }
+    if (merged.isInitialized())
+        pdf.getRoot().replaceKey("/OCProperties", merged.isIndirect() ? merged : pdf.makeIndirectObject(merged));
+}
+
+void copy_document_settings(QPDF& pdf, const Input& input)
+{
+    for (const char* key : {"/OutputIntents", "/ViewerPreferences"})
+    {
+        if (QPDFObjectHandle value = input.pdf->getRoot().getKey(key); value.isArray() || value.isDictionary())
+            pdf.getRoot().replaceKey(key, copy_foreign(pdf, value));
+    }
+}
+
 } // namespace
 
 // Call before the PageRef's rotation. The content streams and images stay untouched, the page
@@ -536,7 +694,8 @@ static std::vector<Input*> build_pages(QPDF& pdf, std::map<std::filesystem::path
         input.placed.emplace(input.pages[static_cast<std::size_t>(ref.index)].getObjectHandle().getObjGen(), new_page);
         if (input.forms->hasAcroForm())
             out_forms.fixCopiedAnnotations(new_page, page.getObjectHandle(), *input.forms);
-        else if (again)
+        // Straightening moves the annotations, and a later use of the page copies them from this one
+        else if (again || ref.adjust.angle != 0.0)
             copy_annotations(pdf, new_page);
         apply_adjust(pdf, QPDFPageObjectHelper(new_page), ref.adjust);
         if (ref.rotation != 0)
@@ -564,6 +723,11 @@ CompressStats assemble(std::span<const Source> sources, std::span<const PageRef>
 
         remove_dead_links(pdf);
         add_outlines(pdf, order);
+        copy_attachments(pdf, order);
+        merge_layers(pdf, order);
+        add_page_labels(pdf, inputs, sources, pages);
+        if (!order.empty())
+            copy_document_settings(pdf, *order.front());
         if (writing.remove_metadata)
             remove_metadata(pdf);
         else if (!order.empty())

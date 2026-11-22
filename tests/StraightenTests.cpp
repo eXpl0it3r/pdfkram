@@ -143,6 +143,28 @@ TEST_CASE("Straightening moves the annotations along", "[straighten][assembler]"
     CHECK(rect.ury == Catch::Approx(150.0));
 }
 
+TEST_CASE("Straightening a page used twice leaves the other use's annotations", "[straighten][assembler]")
+{
+    const TestPdf  source(2, {.link_first_to_last = true});
+    const TempPath output("turned_once.pdf");
+    pdfkram::Document document;
+    document.add_file(source.path());
+    document.pages() = {{.index = 0, .adjust = PageAdjust{.angle = 90.0}}, {.index = 1}, {.index = 0}};
+    pdfkram::assemble(document, output.path());
+
+    QPDF pdf;
+    pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
+    const std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
+    const QPDFObjectHandle::Rectangle   turned = pages[0].getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
+    const QPDFObjectHandle::Rectangle   kept   = pages[2].getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
+    CHECK(turned.llx == Catch::Approx(-50.0));
+    CHECK(turned.lly == Catch::Approx(100.0));
+    CHECK(kept.llx == Catch::Approx(0.0));
+    CHECK(kept.lly == Catch::Approx(0.0));
+    CHECK(kept.urx == Catch::Approx(50.0));
+    CHECK(kept.ury == Catch::Approx(50.0));
+}
+
 TEST_CASE("Trimming a page whose crop box reaches past its media box trims the visible area", "[straighten][assembler]")
 {
     const TestPdf  plain(1);

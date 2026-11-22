@@ -217,6 +217,16 @@ void remove_files(const std::vector<std::filesystem::path>& files)
     }
 }
 
+// Windows started from the jump list share the settings file, so the change goes onto what's on disk now
+template <typename Change>
+void change_settings(Settings& mine, Change change)
+{
+    change(mine);
+    Settings saved = load_settings();
+    change(saved);
+    save_settings(saved);
+}
+
 } // namespace
 
 /// The compress dialog's look at one page as it is and compressed, shared with the jobs making it
@@ -338,8 +348,7 @@ MainWindow::~MainWindow()
 int MainWindow::run()
 {
     const int result = ui::run(m_window);
-    m_settings.tile_size = m_tile_size.get();
-    save_settings(m_settings);
+    change_settings(m_settings, [size = m_tile_size.get()](Settings& settings) { settings.tile_size = size; });
     return result;
 }
 
@@ -382,13 +391,12 @@ ui::Spec MainWindow::build_content()
                                 ui::MenuItem::separator(),
                                 ui::MenuItem::toggle(tr("Fast web view"), ui::bind(m_fast_web),
                                                      [this](bool on) {
-                                                         m_settings.writing.linearize = on;
-                                                         save_settings(m_settings);
+                                                         change_settings(m_settings, [on](Settings& settings) { settings.writing.linearize = on; });
                                                      }),
                                 ui::MenuItem::toggle(tr("Leave out metadata"), ui::bind(m_remove_metadata),
                                                      [this](bool on) {
-                                                         m_settings.writing.remove_metadata = on;
-                                                         save_settings(m_settings);
+                                                         change_settings(m_settings,
+                                                                         [on](Settings& settings) { settings.writing.remove_metadata = on; });
                                                      }),
                             }),
                 menu_button(tr("Export"), ui::Symbol::Pictures,
@@ -1142,7 +1150,13 @@ void MainWindow::request_thumbnail(PageItem& item)
             bitmap = render_bitmap(context, source, ref, edge);
         } catch (const std::exception&)
         {
-            return; // the tile stays empty
+            // The tile stays empty and asks again when it gets built the next time, e.g. once the
+            // file can be read again
+            home.post([thumbnail, rotation = ref.rotation, adjust = ref.adjust, edge] {
+                if (thumbnail->requested_rotation == rotation && thumbnail->requested_adjust == adjust && thumbnail->requested_edge == edge)
+                    thumbnail->requested_edge = 0;
+            });
+            return;
         }
         home.post([thumbnail, rotation = ref.rotation, adjust = ref.adjust, edge, bitmap = std::move(bitmap)]() mutable {
             // A newer render for another rotation, adjustment or size may be on its way
@@ -1783,8 +1797,7 @@ ui::FireAndForget MainWindow::about()
     const std::optional<Language> chosen = languages[std::min(choice.get().value_or(0), languages.size() - 1)];
     if (chosen == m_settings.language)
         co_return;
-    m_settings.language = chosen;
-    save_settings(m_settings);
+    change_settings(m_settings, [chosen](Settings& settings) { settings.language = chosen; });
     // Every text is set when the controls get built, so build them again
     use_language(chosen.value_or(system_language()));
     m_window.set_content(build_content());
@@ -1820,8 +1833,13 @@ ui::FireAndForget MainWindow::compress(std::vector<std::size_t> positions, bool 
 {
     if (positions.empty())
         positions = selection_or_all();
-    if (positions.empty() || m_busy.get())
+    if (positions.empty())
         co_return;
+    if (m_busy.get())
+    {
+        report(tr("Still busy with the last task"), ui::InfoBarSeverity::Warning);
+        co_return;
+    }
     std::vector<std::uint64_t> ids;
     for (std::size_t position : positions)
         ids.push_back(m_pages[position].id);
@@ -2039,8 +2057,7 @@ ui::FireAndForget MainWindow::compress(std::vector<std::size_t> positions, bool 
     if (answer != ui::DialogResult::Primary)
         co_return;
 
-    m_settings.compression = current;
-    save_settings(m_settings);
+    change_settings(m_settings, [current](Settings& settings) { settings.compression = current; });
 
     if (!save)
     {
@@ -2089,6 +2106,10 @@ ui::FireAndForget MainWindow::split()
         // Saving reports a file that can't be read
     }
     const std::vector<PagePart> chapters = parts_at_bookmarks(bookmarks, m_pages.size(), document_name());
+    // Pages can still land while the dialog is open
+    std::vector<std::vector<std::uint64_t>> chapter_ids;
+    for (const PagePart& chapter : chapters)
+        chapter_ids.push_back(ids_of(chapter.pages));
 
     ui::Property<std::optional<std::size_t>> mode{std::size_t{bookmarks.empty() ? 0u : 2u}};
     ui::Property<std::optional<double>>      every{1.0};
@@ -2123,10 +2144,10 @@ ui::FireAndForget MainWindow::split()
     {
         if (mode.get().value_or(0) == 2)
         {
-            for (const PagePart& chapter : chapters)
+            for (std::size_t chapter = 0; chapter < chapters.size(); ++chapter)
             {
-                titles.push_back(chapter.title);
-                groups.push_back(chapter.pages);
+                titles.push_back(chapters[chapter].title);
+                groups.push_back(positions_of(chapter_ids[chapter]));
             }
         }
         else if (mode.get().value_or(0) == 0)
@@ -2149,20 +2170,32 @@ ui::FireAndForget MainWindow::split()
         co_return;
     }
 
+    // Taken now, since pages can also land while the folder picker is open. A chapter whose pages
+    // are all gone by now makes no file.
+    std::vector<std::vector<PageRef>> parts;
+    std::vector<std::string>          part_titles;
+    for (std::size_t group = 0; group < groups.size(); ++group)
+    {
+        if (groups[group].empty())
+            continue;
+        parts.push_back(page_refs(groups[group]));
+        if (!titles.empty())
+            part_titles.push_back(titles[group]);
+    }
+    if (parts.empty())
+        co_return;
+
     const std::optional<std::filesystem::path> folder = ui::pick_folder(m_window, {.title = tr("Folder for the parts")});
     if (!folder)
         co_return;
 
     const std::string stem   = document_name();
-    const std::size_t digits = std::to_string(groups.size()).size();
+    const std::size_t digits = std::to_string(parts.size()).size();
     std::vector<std::filesystem::path> outputs;
-    std::vector<std::vector<PageRef>>  parts;
-    for (std::size_t part = 0; part < groups.size(); ++part)
-    {
-        outputs.push_back(*folder / path_from_utf8(titles.empty() ? trf("{}_part{:0{}}.pdf", stem, part + 1, digits)
-                                                                  : std::format("{:0{}} {}.pdf", part + 1, digits, file_name_part(titles[part]))));
-        parts.push_back(page_refs(groups[part]));
-    }
+    for (std::size_t part = 0; part < parts.size(); ++part)
+        outputs.push_back(*folder / path_from_utf8(part_titles.empty()
+                                                       ? trf("{}_part{:0{}}.pdf", stem, part + 1, digits)
+                                                       : std::format("{:0{}} {}.pdf", part + 1, digits, file_name_part(part_titles[part]))));
     if (std::optional<ui::Dialog> question = replace_dialog(outputs, *folder))
     {
         if (co_await ui::show_dialog(m_window, std::move(*question)) != ui::DialogResult::Primary)
@@ -2238,7 +2271,8 @@ ui::FireAndForget MainWindow::write(std::vector<std::filesystem::path> outputs, 
         {
             const std::string name = to_utf8(outputs[i].filename());
             // Compressing takes most of the time when there is any
-            const double share = compression ? 0.9 : 0.0;
+            const bool   compressing = compression || std::ranges::any_of(parts[i], [](const PageRef& ref) { return ref.compression.has_value(); });
+            const double share       = compressing ? 0.9 : 0.0;
             int          shown = -1;
             const auto   progress = [&, i](const Progress& step) {
                 const double within   = step.total == 0 ? 0.0 : static_cast<double>(step.done) / static_cast<double>(step.total);
@@ -2406,8 +2440,7 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
         .format  = format.get().value_or(0) == 0 ? ImageFormat::Png : ImageFormat::Jpeg,
         .quality = std::clamp(static_cast<int>(quality.get().value_or(90.0)), 1, 100),
     };
-    m_settings.exporting = options;
-    save_settings(m_settings);
+    change_settings(m_settings, [options](Settings& settings) { settings.exporting = options; });
 
     const std::vector<PageRef>         refs    = page_refs(positions);
     const std::vector<Source>          sources = m_document.sources();
@@ -2503,10 +2536,12 @@ ui::FireAndForget MainWindow::extract_embedded(std::vector<std::size_t> position
     };
     const std::vector<Source>          sources = m_document.sources();
     std::vector<std::filesystem::path> names; // in the order of `pages`
+    std::vector<std::filesystem::path> stems;
     for (const auto& [index, indices] : pages)
     {
         const std::filesystem::path stem = sources[index].file().stem();
-        const auto same = std::ranges::count_if(names, [&](const std::filesystem::path& other) { return same_name(other.native(), stem.native()); });
+        const auto same = std::ranges::count_if(stems, [&](const std::filesystem::path& other) { return same_name(other.native(), stem.native()); });
+        stems.push_back(stem);
         names.push_back(same > 0 ? path_from_utf8(std::format("{}_{}", to_utf8(stem), same + 1)) : stem);
     }
 

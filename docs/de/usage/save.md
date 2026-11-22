@@ -50,7 +50,13 @@ Wenn Seiten aus mehreren Dateien in eine kommen:
   Lesezeichen darunter an seine Stelle. Die Lesezeichen jeder Datei folgen auf die der Datei davor.
 - Benannte Ziele fallen weg. Links und Lesezeichen, die sie verwenden, führen stattdessen direkt
   zur Seite.
-- Die Dokumentinformationen und die XMP-Metadaten kommen aus dem ersten PDF.
+- Seitenbeschriftungen, etwa römische Zahlen für ein Vorwort, bleiben bei ihren Seiten. Seiten aus
+  Dateien ohne Seitenbeschriftungen werden nach ihrer Position nummeriert.
+- Angehängte Dateien kommen mit, aus jeder Datei. Hat eine denselben Namen wie eine frühere, bekommt
+  sie eine Nummer, etwa `invoice.xml (2)`.
+- Ebenen bleiben sichtbar oder verborgen, wie sie eingestellt sind.
+- Die Dokumentinformationen, die XMP-Metadaten und die Ausgabebedingung kommen aus dem ersten PDF.
+- Tags für Bildschirmleser kommen nicht mit.
 
 ## Exportieren
 

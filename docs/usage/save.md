@@ -44,11 +44,17 @@ When pages from several files go into one:
 - Annotations and form fields are kept. Fields with the same name in different files get renamed,
   so they don't fill in each other.
 - Links to pages that didn't come along are removed.
-- Bookmarks come along as far as their pages do. One whose page was left out leaves the bookmarks
-  below it in its place. Each file's bookmarks follow those of the file before.
+- Bookmarks come along as far as their pages do. When a bookmark's page was left out, the
+  bookmarks below it move up into its place. Each file's bookmarks follow those of the file before.
 - Named destinations are dropped. Links and bookmarks that use them lead straight to the page
   instead.
-- The document information and the XMP metadata come from the first PDF.
+- Page labels, like roman numbers for a preface, stay with their pages. Pages from files without
+  page labels are numbered by their position.
+- Attached files come along, from every file. One with the name of an earlier one gets a number,
+  like `invoice.xml (2)`.
+- Layers stay visible or hidden as they were set.
+- The document information, the XMP metadata and the output intent come from the first PDF.
+- Tags for screen readers don't come along.
 
 ## Export
 

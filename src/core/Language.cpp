@@ -254,7 +254,8 @@ constexpr Translation German[] = {
     {"\nNothing would change with these settings", "\nMit diesen Einstellungen würde sich nichts ändern"},
 };
 
-Language current = Language::English;
+// Set on the UI thread, read by messages built on the render thread too
+std::atomic<Language> current = Language::English;
 
 const std::unordered_map<std::string_view, std::string_view>& german()
 {

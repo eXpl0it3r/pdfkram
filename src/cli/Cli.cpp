@@ -21,6 +21,14 @@ namespace pdfkram::cli
 namespace
 {
 
+// A number with nothing after it, so "9O" or "150dpi" don't pass as 9 and 150
+template <typename T>
+bool parse_number(std::string_view text, T& value)
+{
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    return error == std::errc{} && end == text.data() + text.size();
+}
+
 struct Command
 {
     std::string_view                                           name;
@@ -125,7 +133,7 @@ int rotate(std::span<const std::string> arguments)
 
     int degrees = 0;
     const std::string& text = arguments[1];
-    if (std::from_chars(text.data(), text.data() + text.size(), degrees).ec != std::errc{})
+    if (!parse_number(text, degrees))
         return usage_error("rotate <input.pdf> <degrees> <output.pdf> [ranges]");
 
     return write_selection(arguments[0], arguments[2], [&](Document& document) {
@@ -167,7 +175,7 @@ int split(std::span<const std::string> arguments)
     {
         std::size_t every = 0;
         const std::string& text = arguments[3];
-        if (std::from_chars(text.data(), text.data() + text.size(), every).ec != std::errc{} || every == 0)
+        if (!parse_number(text, every) || every == 0)
             return usage_error(usage);
         for (std::size_t first = 0; first < page_count; first += every)
         {
@@ -183,17 +191,23 @@ int split(std::span<const std::string> arguments)
 
     std::filesystem::create_directories(folder);
     const std::size_t digits = std::to_string(groups.size()).size();
+    std::vector<std::filesystem::path> outputs;
+    for (std::size_t part = 0; part < groups.size(); ++part)
+    {
+        outputs.push_back(folder / path_from_utf8(titles.empty() ? std::format("{}_part{:0{}}.pdf", to_utf8(input.stem()), part + 1, digits)
+                                                                 : std::format("{:0{}} {}.pdf", part + 1, digits, file_name_part(titles[part]))));
+        // Every part reads the input again, which would be gone after the part replacing it
+        std::error_code error;
+        if (std::filesystem::equivalent(outputs.back(), input, error))
+            throw std::runtime_error(std::format("{} would replace the input", to_utf8(outputs.back())));
+    }
     for (std::size_t part = 0; part < groups.size(); ++part)
     {
         std::vector<PageRef> selected;
         for (std::size_t index : groups[part])
             selected.push_back(document.pages()[index]);
-
-        const std::filesystem::path output =
-            folder / path_from_utf8(titles.empty() ? std::format("{}_part{:0{}}.pdf", to_utf8(input.stem()), part + 1, digits)
-                                                   : std::format("{:0{}} {}.pdf", part + 1, digits, file_name_part(titles[part])));
-        assemble(document.sources(), selected, output, nullptr, {}, g_writing);
-        std::println("Wrote {} pages to {}", selected.size(), to_utf8(output));
+        assemble(document.sources(), selected, outputs[part], nullptr, {}, g_writing);
+        std::println("Wrote {} pages to {}", selected.size(), to_utf8(outputs[part]));
     }
     return 0;
 }
@@ -210,7 +224,7 @@ struct Options
         if (it == named.end())
             return fallback;
         int value = 0;
-        if (std::from_chars(it->second.data(), it->second.data() + it->second.size(), value).ec != std::errc{} || value <= 0)
+        if (!parse_number(it->second, value) || value <= 0)
             throw std::invalid_argument(std::format("--{} takes a positive number, not '{}'", name, it->second));
         return value;
     }
