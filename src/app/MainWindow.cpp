@@ -354,12 +354,15 @@ int MainWindow::run()
 
 ui::Spec MainWindow::build_content()
 {
-    const auto menu_button = [](std::string text, ui::IconSource icon, std::vector<ui::MenuItem> items) -> ui::Spec {
+    const auto menu_button = [](std::string text, ui::IconSource icon, std::vector<ui::MenuItem> items,
+                                ui::CommandBarTextPosition text_position = ui::CommandBarTextPosition::Default) -> ui::Spec {
         return ui::MenuFlyout{.items               = std::move(items),
                               .placement_alignment = ui::PopupPlacementAlignment::Leading,
-                              .anchor              = ui::AppBarButton{.text = std::move(text), .icon = std::move(icon)}};
+                              .anchor              = ui::AppBarButton{.text = std::move(text), .icon = std::move(icon), .text_position = text_position}};
     };
     const auto has_selection = [](const std::vector<std::size_t>& selected) { return !selected.empty(); };
+    // For buttons whose icon says it all, the text shows in the tooltip
+    constexpr auto icon_only = ui::CommandBarTextPosition::Collapsed;
 
     // A new button goes into its group: files, history, pages, scans, or the overflow when it's rarely used
     ui::Spec commands = ui::CommandBar{
@@ -398,24 +401,28 @@ ui::Spec MainWindow::build_content()
                                                          change_settings(m_settings,
                                                                          [on](Settings& settings) { settings.writing.remove_metadata = on; });
                                                      }),
-                            }),
+                            },
+                            icon_only),
                 menu_button(tr("Export"), ui::Symbol::Pictures,
                             {
                                 ui::MenuItem{.text = tr("Pages as images…"), .on_click = [this] { export_images(); }},
                                 ui::MenuItem{.text = tr("Embedded images…"), .on_click = [this] { extract_embedded(); }},
                             }),
                 ui::AppBarSeparator{},
-                ui::AppBarButton{.text = tr("Undo"), .icon = ui::Symbol::Undo,
+                ui::AppBarButton{.text = tr("Undo"), .icon = ui::Symbol::Undo, .text_position = icon_only,
                                  .shortcut = ui::KeyCombo{ui::Key::Z, ui::Ctrl}, .enabled = ui::bind(m_can_undo), .on_click = [this] { undo(); }},
-                ui::AppBarButton{.text = tr("Redo"), .icon = ui::Symbol::Redo,
+                ui::AppBarButton{.text = tr("Redo"), .icon = ui::Symbol::Redo, .text_position = icon_only,
                                  .shortcut = ui::KeyCombo{ui::Key::Y, ui::Ctrl}, .enabled = ui::bind(m_can_redo), .on_click = [this] { redo(); }},
                 ui::AppBarSeparator{},
-                ui::AppBarButton{.text = tr("Rotate left"), .icon = ui::IconGlyph{0xE7AD}, .shortcut = ui::KeyCombo{ui::Key::L, ui::Ctrl},
-                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { rotate(targets(), -90); }},
-                ui::AppBarButton{.text = tr("Rotate right"), .icon = ui::Symbol::Rotate, .shortcut = ui::KeyCombo{ui::Key::R, ui::Ctrl},
-                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { rotate(targets(), 90); }},
-                ui::AppBarButton{.text = tr("Delete"), .icon = ui::Symbol::Delete, .shortcut = ui::KeyCombo{ui::Key::Delete},
-                                 .enabled = ui::bind(m_selection, has_selection), .on_click = [this] { remove(targets()); }},
+                ui::AppBarButton{.text = tr("Rotate left"), .icon = ui::IconGlyph{0xE7AD}, .text_position = icon_only,
+                                 .shortcut = ui::KeyCombo{ui::Key::L, ui::Ctrl}, .enabled = ui::bind(m_selection, has_selection),
+                                 .on_click = [this] { rotate(targets(), -90); }},
+                ui::AppBarButton{.text = tr("Rotate right"), .icon = ui::Symbol::Rotate, .text_position = icon_only,
+                                 .shortcut = ui::KeyCombo{ui::Key::R, ui::Ctrl}, .enabled = ui::bind(m_selection, has_selection),
+                                 .on_click = [this] { rotate(targets(), 90); }},
+                ui::AppBarButton{.text = tr("Delete"), .icon = ui::Symbol::Delete, .text_position = icon_only,
+                                 .shortcut = ui::KeyCombo{ui::Key::Delete}, .enabled = ui::bind(m_selection, has_selection),
+                                 .on_click = [this] { remove(targets()); }},
                 ui::AppBarButton{.text = tr("Compress"), .icon = ui::IconGlyph{0xE73F}, .on_click = [this] { compress(); }},
                 ui::AppBarSeparator{},
                 menu_button(tr("Scans"), ui::Symbol::Scan,
@@ -567,14 +574,17 @@ ui::Spec MainWindow::build_content()
         .default_text_position = ui::CommandBarDefaultTextPosition::Right,
         .primary =
             {
-                ui::AppBarButton{.text = tr("Back to the pages"), .icon = ui::Symbol::Back, .on_click = [this] { close_view(); }},
+                ui::AppBarButton{.text = tr("Back to the pages"), .icon = ui::Symbol::Back, .text_position = icon_only,
+                                 .on_click = [this] { close_view(); }},
                 ui::AppBarSeparator{},
-                ui::AppBarButton{.text = tr("Previous page"), .icon = ui::Symbol::Previous, .on_click = [this] { step_view(-1); }},
-                ui::AppBarButton{.text = tr("Next page"), .icon = ui::Symbol::Next, .on_click = [this] { step_view(1); }},
+                ui::AppBarButton{.text = tr("Previous page"), .icon = ui::Symbol::Previous, .text_position = icon_only,
+                                 .on_click = [this] { step_view(-1); }},
+                ui::AppBarButton{.text = tr("Next page"), .icon = ui::Symbol::Next, .text_position = icon_only,
+                                 .on_click = [this] { step_view(1); }},
                 ui::AppBarSeparator{},
-                ui::AppBarButton{.text = tr("Zoom out"), .icon = ui::Symbol::ZoomOut,
+                ui::AppBarButton{.text = tr("Zoom out"), .icon = ui::Symbol::ZoomOut, .text_position = icon_only,
                                  .on_click = [this] { m_view_zoom = std::max(MinViewZoom, m_view_zoom.get() / 1.5f); }},
-                ui::AppBarButton{.text = tr("Zoom in"), .icon = ui::Symbol::ZoomIn,
+                ui::AppBarButton{.text = tr("Zoom in"), .icon = ui::Symbol::ZoomIn, .text_position = icon_only,
                                  .on_click = [this] { m_view_zoom = std::min(MaxViewZoom, m_view_zoom.get() * 1.5f); }},
                 ui::AppBarButton{.text = tr("Fit to window"), .icon = ui::Symbol::FullScreen, .on_click = [this] { m_view_zoom = 1.0f; }},
             },
