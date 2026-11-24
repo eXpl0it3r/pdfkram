@@ -1294,7 +1294,7 @@ ui::FireAndForget MainWindow::interleave()
     const std::size_t                fronts = (positions.size() + 1) / 2;
 
     ui::Property<std::optional<bool>> reversed{true};
-    const ui::DialogResult answer = co_await ui::show_dialog(m_window, ui::Dialog{
+    ui::Dialog dialog{
         .title          = tr("Interleave fronts and backs"),
         .default_button = ui::DialogDefaultButton::Primary,
         .primary        = {.text = tr("Interleave")},
@@ -1310,7 +1310,8 @@ ui::FireAndForget MainWindow::interleave()
                         ui::CheckBox{.text = tr("The backs were scanned last page first"), .checked = ui::bind(reversed)},
                     },
             },
-    });
+    };
+    const ui::DialogResult answer = co_await ui::show_dialog(m_window, std::move(dialog));
     if (answer != ui::DialogResult::Primary)
         co_return;
     // The count is what the dialog said, so a page gone meanwhile puts nothing in order
@@ -1785,7 +1786,7 @@ ui::FireAndForget MainWindow::about()
     ui::Property<std::optional<std::size_t>>   choice{
         static_cast<std::size_t>(std::ranges::find(languages, m_settings.language) - languages.begin())};
 
-    [[maybe_unused]] const ui::DialogResult result = co_await ui::show_dialog(m_window, ui::Dialog{
+    ui::Dialog dialog{
         .title = trf("About {}", AppName),
         .close = {.text = tr("Close")},
         .content =
@@ -1802,7 +1803,8 @@ ui::FireAndForget MainWindow::about()
                                    .content = ui::Text{.text = third_party_notices(), .wrapping = ui::TextWrapping::Wrap}},
                     },
             },
-    });
+    };
+    [[maybe_unused]] const ui::DialogResult result = co_await ui::show_dialog(m_window, std::move(dialog));
 
     const std::optional<Language> chosen = languages[std::min(choice.get().value_or(0), languages.size() - 1)];
     if (chosen == m_settings.language)
@@ -2053,7 +2055,7 @@ ui::FireAndForget MainWindow::compress(std::vector<std::size_t> positions, bool 
     const std::string title = save || positions.size() == m_pages.size()
                                   ? tr("Compress images")
                                   : trn(positions.size(), "Compress the images of page {1}", "Compress the images of {} pages", page_numbers(positions));
-    const ui::DialogResult answer = co_await ui::show_dialog(m_window, ui::Dialog{
+    ui::Dialog dialog{
         .title          = title,
         .default_button = ui::DialogDefaultButton::Primary,
         .primary        = {.text = save ? tr("Save as…") : tr("Apply"), .enabled = ui::bind(changes)},
@@ -2061,7 +2063,8 @@ ui::FireAndForget MainWindow::compress(std::vector<std::size_t> positions, bool 
         // Wider than the standard 548, so the preview fits beside the settings
         .max_width      = 1000.0f,
         .content        = ui::HorizontalStack{.spacing = 32.0f, .content = {std::move(settings), std::move(compare_panel)}},
-    });
+    };
+    const ui::DialogResult answer = co_await ui::show_dialog(m_window, std::move(dialog));
     // Jobs still queued for the preview have nothing to show any more
     ++compare->generation;
     if (answer != ui::DialogResult::Primary)
@@ -2128,7 +2131,7 @@ ui::FireAndForget MainWindow::split()
     if (!bookmarks.empty())
         modes.push_back(trn(chapters.size(), "At the bookmarks, into {} file", "At the bookmarks, into {} files"));
 
-    const ui::DialogResult answer = co_await ui::show_dialog(m_window, ui::Dialog{
+    ui::Dialog dialog{
         .title          = tr("Split into separate files"),
         .default_button = ui::DialogDefaultButton::Primary,
         .primary        = {.text = tr("Choose folder…")},
@@ -2144,7 +2147,8 @@ ui::FireAndForget MainWindow::split()
                         ui::TextBox{.header = tr("Ranges, one file each"), .placeholder_text = "1-3,4-9,10-", .text = ui::bind(ranges)},
                     },
             },
-    });
+    };
+    const ui::DialogResult answer = co_await ui::show_dialog(m_window, std::move(dialog));
     if (answer != ui::DialogResult::Primary)
         co_return;
 
@@ -2416,7 +2420,7 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
     ui::Property<std::optional<double>>      dpi{m_settings.exporting.dpi};
     ui::Property<std::optional<std::size_t>> format{std::size_t{m_settings.exporting.format == ImageFormat::Png ? 0u : 1u}};
     ui::Property<std::optional<double>>      quality{static_cast<double>(m_settings.exporting.quality)};
-    const ui::DialogResult answer = co_await ui::show_dialog(m_window, ui::Dialog{
+    ui::Dialog dialog{
         .title          = trn(positions.size(), "Export {} page as images", "Export {} pages as images"),
         .default_button = ui::DialogDefaultButton::Primary,
         .primary        = {.text = tr("Choose folder…")},
@@ -2433,7 +2437,8 @@ ui::FireAndForget MainWindow::export_images(std::vector<std::size_t> positions)
                                       .spin_button_placement = ui::NumberBoxSpinButtonPlacementMode::Inline},
                     },
             },
-    });
+    };
+    const ui::DialogResult answer = co_await ui::show_dialog(m_window, std::move(dialog));
     if (answer != ui::DialogResult::Primary)
         co_return;
 
