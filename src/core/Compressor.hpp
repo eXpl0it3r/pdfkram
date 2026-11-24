@@ -15,21 +15,22 @@ struct ImageUse
 {
     int           width      = 0;
     int           height     = 0;
-    double        dpi        = 0.0;   ///< The lowest resolution it's drawn at
-    int           components = 0;     ///< 1 or 3; 0 for color spaces compressing leaves alone
+    double        dpi        = 0.0; ///< The lowest resolution it's drawn at
+    int           components = 0;   ///< 1 or 3; 0 for color spaces compressing leaves alone
     int           bits       = 0;
-    std::string   filter;             ///< "JPEG", "Flate", "JBIG2", "CCITTFax", "JPX", "none", ...
-    std::uint64_t bytes      = 0;     ///< Stored size
-    bool          supported  = false; ///< Whether compressing can change it at all
-    bool          masked     = false; ///< Has a mask or soft mask of its own
+    std::string   filter;            ///< "JPEG", "Flate", "JBIG2", "CCITTFax", "JPX", "none", ...
+    std::uint64_t bytes     = 0;     ///< Stored size
+    bool          supported = false; ///< Whether compressing can change it at all
+    bool          masked    = false; ///< Has a mask or soft mask of its own
     /// Stored as `bits` bit indexes into a palette of gray or RGB colors, `components` of them each
-    bool          indexed    = false;
-    std::vector<std::size_t> pages;   ///< The pages it's drawn on, from 0
+    bool                     indexed = false;
+    std::vector<std::size_t> pages; ///< The pages it's drawn on, from 0
 };
 
 /// What an image drawn on several pages gets when each page asks for its own settings: the gentler
 /// of them (see gentler()), or nothing when one of the pages leaves its images as they are
-[[nodiscard]] std::optional<CompressOptions> image_options(const ImageUse& use, std::span<const std::optional<CompressOptions>> pages);
+[[nodiscard]] std::optional<CompressOptions> image_options(const ImageUse&                                 use,
+                                                           std::span<const std::optional<CompressOptions>> pages);
 
 enum class ImageAction
 {
@@ -54,7 +55,10 @@ struct CompressPreview
     std::uint64_t bytes_touched = 0; ///< Stored size of the images that would be tried
     double        max_dpi       = 0.0;
 
-    [[nodiscard]] std::size_t to_change() const { return to_scale + to_convert + to_recompress + to_bilevel + to_separate; }
+    [[nodiscard]] std::size_t to_change() const
+    {
+        return to_scale + to_convert + to_recompress + to_bilevel + to_separate;
+    }
 };
 
 [[nodiscard]] std::vector<ImageUse> analyze_images(QPDF& pdf);
@@ -65,7 +69,8 @@ struct CompressPreview
 
 /// The same with settings of each image's own, as image_options() gives them; an image without
 /// any stays as it is
-[[nodiscard]] CompressPreview preview_compression(const std::vector<ImageUse>& uses, std::span<const std::optional<CompressOptions>> options);
+[[nodiscard]] CompressPreview preview_compression(const std::vector<ImageUse>&                    uses,
+                                                  std::span<const std::optional<CompressOptions>> options);
 
 [[nodiscard]] std::string describe_preview(const CompressPreview& preview, const CompressOptions& options);
 
@@ -92,6 +97,8 @@ CompressStats compress_images(QPDF& pdf, const CompressOptions& options, const P
 
 /// compress_images() with settings for each page of `pdf`, in page order: every image gets its
 /// image_options(), so one also drawn on a page without settings stays as it is
-CompressStats compress_images(QPDF& pdf, std::span<const std::optional<CompressOptions>> pages, const ProgressHandler& progress = {});
+CompressStats compress_images(QPDF&                                           pdf,
+                              std::span<const std::optional<CompressOptions>> pages,
+                              const ProgressHandler&                          progress = {});
 
 } // namespace pdfkram

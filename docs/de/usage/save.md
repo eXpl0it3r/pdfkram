@@ -8,23 +8,23 @@ Datei wohin kommt, und schreibt daraus ein neues PDF.
 ![Das Menü „Speichern“ geöffnet über den Seiten](../../assets/screenshots/save-menu-de-light.png#only-light)
 ![Das Menü „Speichern“ geöffnet über den Seiten](../../assets/screenshots/save-menu-de-dark.png#only-dark)
 
-| Eintrag | Macht |
-|---|---|
-| Als PDF speichern… (++"Strg"+s++) | Schreibt alle Seiten, jede so komprimiert, wie für sie eingestellt |
-| Ausgewählte Seiten als PDF speichern… | Schreibt nur die ausgewählten Seiten |
-| Komprimieren und speichern unter… | Komprimiert alle Seiten gleich und speichert sofort, egal, was für die Seiten eingestellt ist |
-| In einzelne Dateien aufteilen… | Schreibt die Seiten in mehrere Dateien, siehe unten |
-| Schnelle Webanzeige | Schreibt die Datei so, dass ein Browser die erste Seite zeigt, bevor der Rest geladen ist |
-| Metadaten weglassen | Lässt den Titel, den Autor und die übrigen Dokumentinformationen weg, ebenso die XMP-Metadaten und was andere Apps in der Datei ablegen |
+| Eintrag                               | Macht                                                                                                                                   |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Als PDF speichern… (++"Strg"+s++)     | Schreibt alle Seiten, jede so komprimiert, wie für sie eingestellt                                                                      |
+| Ausgewählte Seiten als PDF speichern… | Schreibt nur die ausgewählten Seiten                                                                                                    |
+| Komprimieren und speichern unter…     | Komprimiert alle Seiten gleich und speichert sofort, egal, was für die Seiten eingestellt ist                                           |
+| In einzelne Dateien aufteilen…        | Schreibt die Seiten in mehrere Dateien, siehe unten                                                                                     |
+| Schnelle Webanzeige                   | Schreibt die Datei so, dass ein Browser die erste Seite zeigt, bevor der Rest geladen ist                                               |
+| Metadaten weglassen                   | Lässt den Titel, den Autor und die übrigen Dokumentinformationen weg, ebenso die XMP-Metadaten und was andere Apps in der Datei ablegen |
 
-Einmal angehakt, gelten Schnelle Webanzeige und Metadaten weglassen für jede gespeicherte Datei,
-bis sie wieder abgewählt werden.
+Einmal angehakt, gelten Schnelle Webanzeige und Metadaten weglassen für jede gespeicherte Datei, bis
+sie wieder abgewählt werden.
 
 Alle Seiten lassen sich über eine der geöffneten Dateien speichern, PDFKram macht danach mit der
 gespeicherten Datei weiter. Änderungen während des Speicherns bleiben erhalten, die alten Seiten
 kommen dann aus einer Kopie der Datei, bis andere Dateien geöffnet werden. Ausgewählte Seiten und
-aufgeteilte Teile lassen sich nicht über eine geöffnete Datei speichern, da die weggelassenen
-Seiten noch aus ihr kommen.
+aufgeteilte Teile lassen sich nicht über eine geöffnete Datei speichern, da die weggelassenen Seiten
+noch aus ihr kommen.
 
 ## In einzelne Dateien aufteilen
 
@@ -48,8 +48,8 @@ Wenn Seiten aus mehreren Dateien in eine kommen:
 - Links auf Seiten, die nicht mitgekommen sind, werden entfernt.
 - Lesezeichen kommen so weit mit wie ihre Seiten. Fehlt die Seite eines Lesezeichens, rücken die
   Lesezeichen darunter an seine Stelle. Die Lesezeichen jeder Datei folgen auf die der Datei davor.
-- Benannte Ziele fallen weg. Links und Lesezeichen, die sie verwenden, führen stattdessen direkt
-  zur Seite.
+- Benannte Ziele fallen weg. Links und Lesezeichen, die sie verwenden, führen stattdessen direkt zur
+  Seite.
 - Seitenbeschriftungen, etwa römische Zahlen für ein Vorwort, bleiben bei ihren Seiten. Seiten aus
   Dateien ohne Seitenbeschriftungen werden nach ihrer Position nummeriert.
 - Angehängte Dateien kommen mit, aus jeder Datei. Hat eine denselben Namen wie eine frühere, bekommt
@@ -65,8 +65,8 @@ Das Menü **Exportieren** oder das Kontextmenü einer Seite schreibt Seiten als 
 - **Seiten als Bilder…** rendert die ausgewählten oder alle Seiten als PNG oder JPEG mit einer
   wählbaren Auflösung, standardmässig 150 DPI, in einen Ordner. Seiten aus Bilddateien bekommen
   nicht mehr Pixel, als das Bild hat.
-- **Eingebettete Bilder…** schreibt die Bilder in den PDFs so, wie sie gespeichert sind, JPEGs
-  Byte für Byte, ohne etwas zu rendern. Sie werden nach der Datei und der Seite benannt, etwa
+- **Eingebettete Bilder…** schreibt die Bilder in den PDFs so, wie sie gespeichert sind, JPEGs Byte
+  für Byte, ohne etwas zu rendern. Sie werden nach der Datei und der Seite benannt, etwa
   `scan_p1_1.jpg`. Haben geöffnete Dateien denselben Namen, bekommen die Bilder der zweiten eine 2
   nach dem Namen, etwa `scan_2_p1_1.jpg`, und so weiter.
 

@@ -18,13 +18,13 @@ Drei Befehle geben Auskunft über das Programm selbst:
 
 Wo ein Befehl Seiten nimmt, werden sie als Bereiche angegeben, ab 1 gezählt:
 
-| Bereich | Seiten |
-|---|---|
-| `3` | Seite 3 |
-| `1-3,7` | die Seiten 1, 2, 3 und 7 |
-| `10-` | Seite 10 bis zur letzten |
-| `z` | die letzte Seite |
-| `5-1` | die Seiten 5 bis 1, rückwärts |
+| Bereich | Seiten                                       |
+| ------- | -------------------------------------------- |
+| `3`     | Seite 3                                      |
+| `1-3,7` | die Seiten 1, 2, 3 und 7                     |
+| `10-`   | Seite 10 bis zur letzten                     |
+| `z`     | die letzte Seite                             |
+| `5-1`   | die Seiten 5 bis 1, rückwärts                |
 | `3,1-2` | Seite 3, dann 1 und 2, in dieser Reihenfolge |
 
 ## Optionen für jedes geschriebene PDF
@@ -40,11 +40,11 @@ Jeder Befehl, der ein PDF schreibt, versteht auch diese Optionen:
 
 ## Exit-Codes
 
-| Code | Bedeutet |
-|---|---|
-| 0 | Fertig |
-| 1 | Ein Fehler, etwa eine Datei, die es nicht gibt oder die sich nicht lesen lässt. Die Meldung beginnt mit `Error:` |
-| 2 | Falsche Argumente. Die Meldung zeigt, wie der Befehl verwendet wird |
+| Code | Bedeutet                                                                                                         |
+| ---- | ---------------------------------------------------------------------------------------------------------------- |
+| 0    | Fertig                                                                                                           |
+| 1    | Ein Fehler, etwa eine Datei, die es nicht gibt oder die sich nicht lesen lässt. Die Meldung beginnt mit `Error:` |
+| 2    | Falsche Argumente. Die Meldung zeigt, wie der Befehl verwendet wird                                              |
 
 ## Befehle
 
@@ -76,9 +76,9 @@ Renderable: 254 pages
 pdfkram merge <output.pdf> <input>...
 ```
 
-Schreibt alle Seiten der Eingaben hintereinander. Eingaben können PDFs und Bilder sein, JPEGs
-kommen unverändert hinein. Lesezeichen, Links und Formularfelder kommen mit, siehe
-[Was mitkommt](usage/save.md#was-mitkommt).
+Schreibt alle Seiten der Eingaben hintereinander. Eingaben können PDFs und Bilder sein, JPEGs kommen
+unverändert hinein. Lesezeichen, Links und Formularfelder kommen mit, siehe [Was
+mitkommt](usage/save.md#was-mitkommt).
 
 ```
 pdfkram merge out.pdf a.pdf b.pdf photo.jpg
@@ -90,8 +90,8 @@ pdfkram merge out.pdf a.pdf b.pdf photo.jpg
 pdfkram from-images <output.pdf> <image>...
 ```
 
-Macht aus Bildern Seiten, jede so gross wie das Bild bei seiner Auflösung. JPEGs kommen
-unverändert hinein, ohne sie neu zu kodieren. Es ist `merge` unter anderem Namen.
+Macht aus Bildern Seiten, jede so gross wie das Bild bei seiner Auflösung. JPEGs kommen unverändert
+hinein, ohne sie neu zu kodieren. Es ist `merge` unter anderem Namen.
 
 ```
 pdfkram from-images receipts.pdf scan-*.jpg
@@ -165,9 +165,9 @@ pdfkram interleave <fronts.pdf> <backs.pdf> <output.pdf> [--backs-in-order]
 Bringt einen beidseitigen Scan, bei dem erst alle Vorderseiten und dann alle Rückseiten gescannt
 wurden, in die richtige Reihenfolge. Mit einer Datei bildet ihre erste Hälfte die Vorderseiten und
 die zweite die Rückseiten. Mit zwei enthält die erste die Vorderseiten und die zweite die
-Rückseiten, die gleich viele Seiten brauchen wie die Vorderseiten, oder eine weniger. Die
-Rückseiten werden von der letzten Seite her genommen, wie sie aus einem umgedrehten Stapel kommen,
-ausser mit `--backs-in-order`.
+Rückseiten, die gleich viele Seiten brauchen wie die Vorderseiten, oder eine weniger. Die Rückseiten
+werden von der letzten Seite her genommen, wie sie aus einem umgedrehten Stapel kommen, ausser mit
+`--backs-in-order`.
 
 ```
 pdfkram interleave fronts.pdf backs.pdf letter.pdf
@@ -194,8 +194,8 @@ pdfkram remove-blank <input> <output.pdf> [--pages <ranges>]
 ```
 
 Lässt die Seiten weg, auf denen so gut wie nichts zu sehen ist, etwa die leeren Rückseiten eines
-beidseitigen Scans. `--pages` schränkt ein, welche Seiten geprüft werden. Wenn alle Seiten leer sind,
-wird nichts geschrieben.
+beidseitigen Scans. `--pages` schränkt ein, welche Seiten geprüft werden. Wenn alle Seiten leer
+sind, wird nichts geschrieben.
 
 ```
 > pdfkram remove-blank spinoff-1993.pdf no-blank.pdf
@@ -242,8 +242,8 @@ pdfkram extract-images in.pdf images
 pdfkram images <input.pdf>
 ```
 
-Listet die Bilder auf den Seiten mit ihrer Grösse, Auflösung, Farbe, Bittiefe und Kodierung auf,
-und was `compress` mit seinen Standardwerten damit machen würde.
+Listet die Bilder auf den Seiten mit ihrer Grösse, Auflösung, Farbe, Bittiefe und Kodierung auf, und
+was `compress` mit seinen Standardwerten damit machen würde.
 
 ```
 > pdfkram images apollo-11-press-kit.pdf

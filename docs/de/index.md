@@ -7,8 +7,8 @@ hide:
 
 # PDFKram
 
-PDFKram ist eine kleine Windows-App, um offline mit PDFs zu arbeiten. Sie braucht keine
-Installation und verschickt die Dateien nirgendwohin. Damit lassen sich:
+PDFKram ist eine kleine Windows-App, um offline mit PDFs zu arbeiten. Sie braucht keine Installation
+und verschickt die Dateien nirgendwohin. Damit lassen sich:
 
 - Seiten umsortieren, zusammenführen und aufteilen
 - Seiten in Bilder und Bilder in Seiten umwandeln
@@ -19,8 +19,7 @@ PDFKram lässt sich im Fenster oder auf der Kommandozeile bedienen, es ist beide
 `pdfkram.exe`.
 
 [PDFKram herunterladen](download.md){ .md-button .md-button--primary }
-[Bedienung](usage/index.md){ .md-button }
-[Kommandozeile](command-line.md){ .md-button }
+[Bedienung](usage/index.md){ .md-button } [Kommandozeile](command-line.md){ .md-button }
 
 ![PDFKram mit den 93 Seiten von NASAs Spinoff 1999 als Miniaturansichten, drei davon ausgewählt](../assets/screenshots/home-de-light.png#only-light)
 ![PDFKram mit den 93 Seiten von NASAs Spinoff 1999 als Miniaturansichten, drei davon ausgewählt](../assets/screenshots/home-de-dark.png#only-dark)
@@ -68,7 +67,6 @@ pdfkram split book.pdf chapters --at-bookmarks
 
 ## Nichts zu installieren
 
-PDFKram ist eine einzige `pdfkram.exe`. Irgendwohin kopieren und starten, es gibt keinen
-Installer, keine Laufzeitumgebung und kein Konto. Die Dateien bleiben auf dem eigenen Computer.
-PDFKram gibt es auf Deutsch und Englisch, und es läuft unter Windows 10 (ab Version 1703) und
-Windows 11.
+PDFKram ist eine einzige `pdfkram.exe`. Irgendwohin kopieren und starten, es gibt keinen Installer,
+keine Laufzeitumgebung und kein Konto. Die Dateien bleiben auf dem eigenen Computer. PDFKram gibt es
+auf Deutsch und Englisch, und es läuft unter Windows 10 (ab Version 1703) und Windows 11.

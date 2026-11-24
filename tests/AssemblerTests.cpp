@@ -34,11 +34,16 @@ std::vector<std::string> bookmarks(const std::filesystem::path& path)
     pdf.processFile(pdfkram::to_utf8(path).c_str());
     std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
     std::vector<std::string>      found;
-    const auto                    walk = [&](this const auto& self, std::vector<QPDFOutlineObjectHelper> items, int depth) -> void {
+    const auto walk = [&](this const auto& self, std::vector<QPDFOutlineObjectHelper> items, int depth) -> void
+    {
         for (QPDFOutlineObjectHelper& item : items)
         {
-            const auto page = std::ranges::find_if(pages, [&](QPDFObjectHandle each) { return each.getObjGen() == item.getDestPage().getObjGen(); });
-            found.push_back(std::format("{}{} {}", std::string(static_cast<std::size_t>(depth) * 2, ' '), item.getTitle(),
+            const auto page = std::ranges::find_if(pages,
+                                                   [&](QPDFObjectHandle each)
+                                                   { return each.getObjGen() == item.getDestPage().getObjGen(); });
+            found.push_back(std::format("{}{} {}",
+                                        std::string(static_cast<std::size_t>(depth) * 2, ' '),
+                                        item.getTitle(),
                                         page == pages.end() ? 0 : page - pages.begin() + 1));
             self(item.getKids(), depth + 1);
         }
@@ -118,7 +123,8 @@ TEST_CASE("Links survive while their target does", "[assembler]")
     Document document;
     document.add_file(file.path());
 
-    const auto link_count = [&] {
+    const auto link_count = [&]
+    {
         QPDF pdf;
         pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
         QPDFObjectHandle annotations = pdf.getAllPages().front().getKey("/Annots");
@@ -141,7 +147,9 @@ TEST_CASE("Links survive while their target does", "[assembler]")
         pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
         int page_objects = 0;
         for (QPDFObjectHandle object : pdf.getAllObjects())
+        {
             page_objects += object.isPageObject() ? 1 : 0;
+        }
         CHECK(page_objects == 2);
     }
 }
@@ -192,9 +200,9 @@ TEST_CASE("A page used twice gets annotations of its own", "[assembler]")
 
     QPDF pdf;
     pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
-    const std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
-    const QPDFObjectHandle first  = pages[0].getKey("/Annots");
-    const QPDFObjectHandle second = pages[2].getKey("/Annots");
+    const std::vector<QPDFObjectHandle> pages  = pdf.getAllPages();
+    const QPDFObjectHandle              first  = pages[0].getKey("/Annots");
+    const QPDFObjectHandle              second = pages[2].getKey("/Annots");
     REQUIRE(first.isArray());
     REQUIRE(second.isArray());
     REQUIRE(first.getArrayNItems() == 1);
@@ -251,7 +259,7 @@ TEST_CASE("Form fields come along when merging", "[assembler]")
 
     QPDF pdf;
     pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
-    QPDFAcroFormDocumentHelper forms(pdf);
+    QPDFAcroFormDocumentHelper             forms(pdf);
     std::vector<QPDFFormFieldObjectHelper> fields = forms.getFormFields();
     REQUIRE(fields.size() == 2);
     // Both files call their field "name", so one of them gets renamed
@@ -306,8 +314,8 @@ TEST_CASE("Splitting at the top-level bookmarks", "[assembler][bookmarks]")
     CHECK(all[1].position == 1);
 
     // Without the first page and in another order, they come in page order
-    document.pages() = {{.index = 3}, {.index = 1}, {.index = 2}};
-    const std::vector<pdfkram::Bookmark> some = pdfkram::top_bookmarks(document.sources(), document.pages());
+    document.pages()                           = {{.index = 3}, {.index = 1}, {.index = 2}};
+    const std::vector<pdfkram::Bookmark> some  = pdfkram::top_bookmarks(document.sources(), document.pages());
     const std::vector<pdfkram::PagePart> parts = pdfkram::parts_at_bookmarks(some, 3, "test");
     REQUIRE(parts.size() == 3);
     CHECK(parts[0].title == "Page 4");
@@ -370,7 +378,9 @@ TEST_CASE("Document information comes along unless it's left out", "[assembler]"
     CHECK(pdf.getRoot().getKey("/Metadata").isStream() == !remove);
     CHECK(pdf.getAllPages().front().hasKey("/PieceInfo") == !remove);
     if (!remove)
+    {
         CHECK(pdf.getTrailer().getKey("/Info").getKey("/Title").getUTF8Value() == "Test");
+    }
 }
 
 TEST_CASE("Fast web view writes a linearized file", "[assembler]")
@@ -422,8 +432,12 @@ void write_changed(const TestPdf& file, const TempPath& output, Change change)
 
 void attach(QPDF& pdf, const std::string& name)
 {
-    QPDFEmbeddedFileDocumentHelper(pdf).replaceEmbeddedFile(
-        name, QPDFFileSpecObjectHelper::createFileSpec(pdf, name, QPDFEFStreamObjectHelper::createEFStream(pdf, std::string("<invoice/>"))));
+    QPDFEmbeddedFileDocumentHelper(pdf)
+        .replaceEmbeddedFile(name,
+                             QPDFFileSpecObjectHelper::
+                                 createFileSpec(pdf,
+                                                name,
+                                                QPDFEFStreamObjectHelper::createEFStream(pdf, std::string("<invoice/>"))));
 }
 
 } // namespace
@@ -435,24 +449,33 @@ TEST_CASE("Attachments, page labels and the output intent come along", "[assembl
     const TempPath first("labeled.pdf");
     const TempPath second("attached.pdf");
     const TempPath output("labels_out.pdf");
-    write_changed(plain_first, first, [](QPDF& pdf) {
-        attach(pdf, "invoice.xml");
-        // i, ii, 1
-        pdf.getRoot().replaceKey("/PageLabels", QPDFObjectHandle::parse("<< /Nums [0 << /S /r >> 2 << /S /D >>] >>"));
-        pdf.getRoot().replaceKey("/OutputIntents", QPDFObjectHandle::parse("[<< /Type /OutputIntent /S /GTS_PDFA1 >>]"));
-    });
+    write_changed(plain_first,
+                  first,
+                  [](QPDF& pdf)
+                  {
+                      attach(pdf, "invoice.xml");
+                      // i, ii, 1
+                      pdf.getRoot().replaceKey("/PageLabels",
+                                               QPDFObjectHandle::parse("<< /Nums [0 << /S /r >> 2 << /S /D >>] >>"));
+                      pdf.getRoot().replaceKey("/OutputIntents",
+                                               QPDFObjectHandle::parse("[<< /Type /OutputIntent /S /GTS_PDFA1 >>]"));
+                  });
     write_changed(plain_second, second, [](QPDF& pdf) { attach(pdf, "invoice.xml"); });
 
     Document document;
     document.add_file(first.path());
     document.add_file(second.path());
-    document.pages() = {{.source = 0, .index = 2}, {.source = 0, .index = 0}, {.source = 1, .index = 0}, {.source = 0, .index = 1}};
+    document.pages() = {{.source = 0, .index = 2},
+                        {.source = 0, .index = 0},
+                        {.source = 1, .index = 0},
+                        {.source = 0, .index = 1}};
     assemble(document, output.path());
 
     QPDF pdf;
     pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
     QPDFPageLabelDocumentHelper labels(pdf);
-    const auto label = [&](long long page) {
+    const auto                  label = [&](long long page)
+    {
         const QPDFObjectHandle found = labels.getLabelForPage(page);
         return std::pair{found.getKey("/S").getName(), found.getKey("/St").getIntValue()};
     };
@@ -464,7 +487,9 @@ TEST_CASE("Attachments, page labels and the output intent come along", "[assembl
 
     std::vector<std::string> names;
     for (const auto& [name, file] : QPDFEmbeddedFileDocumentHelper(pdf).getEmbeddedFiles())
+    {
         names.push_back(name);
+    }
     CHECK(names == std::vector<std::string>{"invoice.xml", "invoice.xml (2)"});
     CHECK(pdf.getRoot().getKey("/OutputIntents").getArrayNItems() == 1);
     CHECK(passes_check(output.path()));
@@ -477,24 +502,29 @@ TEST_CASE("Layers keep whether they show", "[assembler]")
     const TempPath first("layers1.pdf");
     const TempPath second("layers2.pdf");
     const TempPath output("layers_out.pdf");
-    const auto     layer = [](QPDF& pdf, const char* name) {
-        return pdf.makeIndirectObject(QPDFObjectHandle::parse(std::format("<< /Type /OCG /Name ({}) >>", name)));
-    };
-    write_changed(plain_first, first, [&](QPDF& pdf) {
-        QPDFObjectHandle shown  = layer(pdf, "Shown");
-        QPDFObjectHandle hidden = layer(pdf, "Hidden");
-        QPDFObjectHandle properties = QPDFObjectHandle::parse("<< /D << >> >>");
-        properties.replaceKey("/OCGs", QPDFObjectHandle::newArray({shown, hidden}));
-        properties.getKey("/D").replaceKey("/OFF", QPDFObjectHandle::newArray({hidden}));
-        properties.getKey("/D").replaceKey("/Order", QPDFObjectHandle::newArray({shown, hidden}));
-        pdf.getRoot().replaceKey("/OCProperties", properties);
-    });
-    // All off but the ones listed, and none are
-    write_changed(plain_second, second, [&](QPDF& pdf) {
-        QPDFObjectHandle properties = QPDFObjectHandle::parse("<< /D << /BaseState /OFF >> >>");
-        properties.replaceKey("/OCGs", QPDFObjectHandle::newArray({layer(pdf, "Draft")}));
-        pdf.getRoot().replaceKey("/OCProperties", properties);
-    });
+    const auto     layer = [](QPDF& pdf, const char* name)
+    { return pdf.makeIndirectObject(QPDFObjectHandle::parse(std::format("<< /Type /OCG /Name ({}) >>", name))); };
+    write_changed(plain_first,
+                  first,
+                  [&](QPDF& pdf)
+                  {
+                      QPDFObjectHandle shown      = layer(pdf, "Shown");
+                      QPDFObjectHandle hidden     = layer(pdf, "Hidden");
+                      QPDFObjectHandle properties = QPDFObjectHandle::parse("<< /D << >> >>");
+                      properties.replaceKey("/OCGs", QPDFObjectHandle::newArray({shown, hidden}));
+                      properties.getKey("/D").replaceKey("/OFF", QPDFObjectHandle::newArray({hidden}));
+                      properties.getKey("/D").replaceKey("/Order", QPDFObjectHandle::newArray({shown, hidden}));
+                      pdf.getRoot().replaceKey("/OCProperties", properties);
+                  });
+    // /BaseState /OFF without an /ON list hides every layer
+    write_changed(plain_second,
+                  second,
+                  [&](QPDF& pdf)
+                  {
+                      QPDFObjectHandle properties = QPDFObjectHandle::parse("<< /D << /BaseState /OFF >> >>");
+                      properties.replaceKey("/OCGs", QPDFObjectHandle::newArray({layer(pdf, "Draft")}));
+                      pdf.getRoot().replaceKey("/OCProperties", properties);
+                  });
 
     Document document;
     document.add_file(first.path());
@@ -503,11 +533,14 @@ TEST_CASE("Layers keep whether they show", "[assembler]")
 
     QPDF pdf;
     pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
-    const QPDFObjectHandle   properties = pdf.getRoot().getKey("/OCProperties");
-    const auto               names = [](QPDFObjectHandle array) {
+    const QPDFObjectHandle properties = pdf.getRoot().getKey("/OCProperties");
+    const auto             names      = [](QPDFObjectHandle array)
+    {
         std::vector<std::string> found;
         for (QPDFObjectHandle group : array.getArrayAsVector())
+        {
             found.push_back(group.getKey("/Name").getUTF8Value());
+        }
         return found;
     };
     CHECK(names(properties.getKey("/OCGs")) == std::vector<std::string>{"Shown", "Hidden", "Draft"});

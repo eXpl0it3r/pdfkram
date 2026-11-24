@@ -67,7 +67,8 @@ TEST_CASE("Rendering on the render thread", "[renderer]")
     CHECK(second.get().width == 33);
     CHECK_THROWS(broken.get());
 
-    auto page_count = thread.run([&](RenderThread::Context& context) { return context.document(file.path()).page_count(); });
+    auto page_count = thread.run(
+        [&](RenderThread::Context& context) { return context.document(file.path()).page_count(); });
     CHECK(page_count.get() == 3);
 }
 
@@ -92,23 +93,29 @@ TEST_CASE("Dropping the droppable jobs keeps the others", "[renderer]")
 
 TEST_CASE("Jobs still queued when the thread goes away don't run", "[renderer]")
 {
-    std::atomic<int>                ran{0};
+    std::atomic<int>               ran{0};
     std::vector<std::future<void>> queued;
     {
         RenderThread       thread;
         std::promise<void> started;
         // Busy while the thread is told to stop, with the other jobs waiting behind it
-        thread.run([&](RenderThread::Context&) {
-            started.set_value();
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        });
+        thread.run(
+            [&](RenderThread::Context&)
+            {
+                started.set_value();
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            });
         for (int i = 0; i < 100; ++i)
+        {
             queued.push_back(thread.run([&](RenderThread::Context&) { ++ran; }));
+        }
         started.get_future().wait();
     }
     CHECK(ran == 0);
     for (std::future<void>& job : queued)
+    {
         CHECK_THROWS_AS(job.get(), std::future_error);
+    }
 }
 
 TEST_CASE("A blocked file isn't opened until it's unblocked", "[renderer]")

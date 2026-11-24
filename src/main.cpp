@@ -17,7 +17,9 @@ namespace
 void attach_console()
 {
     if (GetConsoleWindow() || !AttachConsole(ATTACH_PARENT_PROCESS))
+    {
         return;
+    }
 
     FILE* stream = nullptr;
     freopen_s(&stream, "CONOUT$", "w", stdout);
@@ -29,7 +31,9 @@ void release_own_console()
 {
     DWORD processes[2]{};
     if (GetConsoleProcessList(processes, 2) == 1)
+    {
         FreeConsole();
+    }
 }
 
 } // namespace
@@ -58,6 +62,8 @@ int main()
 
     std::vector<std::filesystem::path> files;
     for (std::size_t i = 1; i < args.size(); ++i)
+    {
         files.push_back(ui::path_from_utf8(args[i]));
+    }
     return pdfkram::app::run(files);
 }

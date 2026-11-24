@@ -16,7 +16,9 @@ std::vector<int> indices(const Document& document)
 {
     std::vector<int> result;
     for (const PageRef& page : document.pages())
+    {
         result.push_back(page.index);
+    }
     return result;
 }
 
@@ -39,7 +41,7 @@ TEST_CASE("Adding files appends their pages", "[document]")
 TEST_CASE("Moving pages", "[document]")
 {
     const pdfkram::test::TestPdf file(5);
-    Document document;
+    Document                     document;
     document.add_file(file.path());
 
     SECTION("To the front")
@@ -62,7 +64,7 @@ TEST_CASE("Moving pages", "[document]")
 TEST_CASE("Removing and rotating pages", "[document]")
 {
     const pdfkram::test::TestPdf file(4);
-    Document document;
+    Document                     document;
     document.add_file(file.path());
 
     document.remove_pages({3, 1, 1});

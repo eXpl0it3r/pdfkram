@@ -30,7 +30,10 @@ public:
     TempPath(const TempPath&)            = delete;
     TempPath& operator=(const TempPath&) = delete;
 
-    [[nodiscard]] const std::filesystem::path& path() const { return m_path; }
+    [[nodiscard]] const std::filesystem::path& path() const
+    {
+        return m_path;
+    }
 
 private:
     std::filesystem::path m_path;
@@ -42,7 +45,7 @@ struct TestPdfOptions
     /// Two more links on the first page to the last page, by name: one through the catalog's /Dests,
     /// one a GoTo action through the /Names tree
     bool named_links = false;
-    bool form_field         = false; ///< A text field on the first page
+    bool form_field  = false; ///< A text field on the first page
     /// A bookmark for each page, "Page 1" and so on, and below "Page 2" one more, "Detail", that
     /// leads to the last page
     bool bookmarks = false;
@@ -61,7 +64,7 @@ public:
     {
         QPDF pdf;
         pdf.emptyPDF();
-        QPDFPageDocumentHelper   pages(pdf);
+        QPDFPageDocumentHelper        pages(pdf);
         std::vector<QPDFObjectHandle> created;
         for (int i = 0; i < page_count; ++i)
         {
@@ -75,7 +78,8 @@ public:
         QPDFObjectHandle annotations = QPDFObjectHandle::newArray();
         if (options.link_first_to_last)
         {
-            QPDFObjectHandle link = pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Type /Annot /Subtype /Link /Rect [0 0 50 50] >>"));
+            QPDFObjectHandle link = pdf.makeIndirectObject(
+                QPDFObjectHandle::parse("<< /Type /Annot /Subtype /Link /Rect [0 0 50 50] >>"));
             QPDFObjectHandle destination = QPDFObjectHandle::newArray();
             destination.appendItem(created.back());
             destination.appendItem(QPDFObjectHandle::newName("/Fit"));
@@ -85,7 +89,7 @@ public:
         if (options.named_links)
         {
             QPDFObjectHandle destination = QPDFObjectHandle::newArray({created.back(), QPDFObjectHandle::newName("/Fit")});
-            QPDFObjectHandle dests       = QPDFObjectHandle::newDictionary();
+            QPDFObjectHandle dests = QPDFObjectHandle::newDictionary();
             dests.replaceKey("/Last", destination);
             pdf.getRoot().replaceKey("/Dests", pdf.makeIndirectObject(dests));
             QPDFObjectHandle tree = QPDFObjectHandle::newDictionary();
@@ -94,9 +98,10 @@ public:
             names.replaceKey("/Dests", pdf.makeIndirectObject(tree));
             pdf.getRoot().replaceKey("/Names", names);
 
-            annotations.appendItem(pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Type /Annot /Subtype /Link /Rect [0 50 50 100] /Dest /Last >>")));
             annotations.appendItem(pdf.makeIndirectObject(
-                QPDFObjectHandle::parse("<< /Type /Annot /Subtype /Link /Rect [0 100 50 150] /A << /S /GoTo /D (last) >> >>")));
+                QPDFObjectHandle::parse("<< /Type /Annot /Subtype /Link /Rect [0 50 50 100] /Dest /Last >>")));
+            annotations.appendItem(pdf.makeIndirectObject(QPDFObjectHandle::parse(
+                "<< /Type /Annot /Subtype /Link /Rect [0 100 50 150] /A << /S /GoTo /D (last) >> >>")));
         }
         if (options.form_field)
         {
@@ -109,7 +114,9 @@ public:
             pdf.getRoot().replaceKey("/AcroForm", pdf.makeIndirectObject(form));
         }
         if (annotations.getArrayNItems() > 0)
+        {
             created.front().replaceKey("/Annots", annotations);
+        }
 
         if (options.bookmarks && page_count > 0)
         {
@@ -120,7 +127,9 @@ public:
                 QPDFObjectHandle item = pdf.makeIndirectObject(QPDFObjectHandle::newDictionary());
                 item.replaceKey("/Title", QPDFObjectHandle::newUnicodeString(std::format("Page {}", i + 1)));
                 item.replaceKey("/Parent", outlines);
-                item.replaceKey("/Dest", QPDFObjectHandle::newArray({created[static_cast<std::size_t>(i)], QPDFObjectHandle::newName("/Fit")}));
+                item.replaceKey("/Dest",
+                                QPDFObjectHandle::newArray(
+                                    {created[static_cast<std::size_t>(i)], QPDFObjectHandle::newName("/Fit")}));
                 if (i > 0)
                 {
                     item.replaceKey("/Prev", items.back());
@@ -148,7 +157,9 @@ public:
                 group.replaceKey("/Last", items.back());
                 group.replaceKey("/Count", QPDFObjectHandle::newInteger(page_count));
                 for (QPDFObjectHandle item : items)
+                {
                     item.replaceKey("/Parent", group);
+                }
                 items = {group};
             }
             outlines.replaceKey("/First", items.front());
@@ -158,7 +169,9 @@ public:
         }
         if (options.metadata && page_count > 0)
         {
-            pdf.getTrailer().replaceKey("/Info", pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Title (Test) /Author (Someone) >>")));
+            pdf.getTrailer().replaceKey("/Info",
+                                        pdf.makeIndirectObject(
+                                            QPDFObjectHandle::parse("<< /Title (Test) /Author (Someone) >>")));
             QPDFObjectHandle xmp = QPDFObjectHandle::newStream(&pdf, "<x:xmpmeta xmlns:x='adobe:ns:meta/'/>");
             xmp.getDict().replaceKey("/Type", QPDFObjectHandle::newName("/Metadata"));
             xmp.getDict().replaceKey("/Subtype", QPDFObjectHandle::newName("/XML"));
@@ -170,7 +183,10 @@ public:
         writer.write();
     }
 
-    [[nodiscard]] const std::filesystem::path& path() const { return m_file.path(); }
+    [[nodiscard]] const std::filesystem::path& path() const
+    {
+        return m_file.path();
+    }
 
 private:
     TempPath m_file;
@@ -183,7 +199,9 @@ private:
     pdf.processFile(to_utf8(path).c_str());
     std::vector<int> widths;
     for (QPDFObjectHandle page : pdf.getAllPages())
+    {
         widths.push_back(page.getKey("/MediaBox").getArrayItem(2).getIntValueAsInt());
+    }
     return widths;
 }
 

@@ -130,7 +130,8 @@ constexpr Translation German[] = {
     {"Straightened the page and trimmed its edges", "Die Seite wurde gerade gerichtet und ihre Ränder beschnitten"},
     {"Straightened the page", "Die Seite wurde gerade gerichtet"},
     {"Trimmed the page's edges", "Die Ränder der Seite wurden beschnitten"},
-    {"Adjusted {} of {} pages: {} ({} straightened, {} trimmed)", "{} von {} Seiten angepasst: {} ({} gerade gerichtet, {} beschnitten)"},
+    {"Adjusted {} of {} pages: {} ({} straightened, {} trimmed)",
+     "{} von {} Seiten angepasst: {} ({} gerade gerichtet, {} beschnitten)"},
     {"Select them", "Diese auswählen"},
     {"{} and {}", "{} und {}"},
     {"Turned {:.1Lf}° clockwise to straighten it", "Um {:.1Lf}° im Uhrzeigersinn gerade gerichtet"},
@@ -141,10 +142,12 @@ constexpr Translation German[] = {
     {"Looking at the pages…", "Seiten werden untersucht…"},
     {"Looking at page {} of {}…", "Seite {} von {} wird untersucht…"},
     {"The page needed no straightening or trimming", "Die Seite musste weder gerade gerichtet noch zugeschnitten werden"},
-    {"None of the {} pages needed straightening or trimming", "Keine der {} Seiten musste gerade gerichtet oder zugeschnitten werden"},
+    {"None of the {} pages needed straightening or trimming",
+     "Keine der {} Seiten musste gerade gerichtet oder zugeschnitten werden"},
     {"The page isn't blank", "Die Seite ist nicht leer"},
     {"None of the {} pages is blank", "Keine der {} Seiten ist leer"},
-    {"Page {1} looks blank and is selected now, Delete removes it", "Seite {1} scheint leer und ist nun ausgewählt, „Löschen“ entfernt sie"},
+    {"Page {1} looks blank and is selected now, Delete removes it",
+     "Seite {1} scheint leer und ist nun ausgewählt, „Löschen“ entfernt sie"},
     {"{} pages look blank and are selected now, Delete removes them: {}",
      "{} Seiten scheinen leer und sind nun ausgewählt, „Löschen“ entfernt sie: {}"},
     {"The clipboard is busy, try again", "Die Zwischenablage ist gerade belegt, bitte nochmals versuchen"},
@@ -177,7 +180,8 @@ constexpr Translation German[] = {
      "\n- {} sind auch auf anderen Seiten, die mehr davon behalten, und bekommen deren Einstellungen"},
     {"The images of all pages get compressed when saving", "Die Bilder aller Seiten werden beim Speichern komprimiert"},
     {"The images of page {1} get compressed when saving", "Die Bilder von Seite {1} werden beim Speichern komprimiert"},
-    {"The images of {} pages get compressed when saving: {}", "Die Bilder von {} Seiten werden beim Speichern komprimiert: {}"},
+    {"The images of {} pages get compressed when saving: {}",
+     "Die Bilder von {} Seiten werden beim Speichern komprimiert: {}"},
     {"Images get compressed when saving: black and white, at least {:.0f} DPI",
      "Bilder werden beim Speichern komprimiert: schwarzweiss, mindestens {:.0f} DPI"},
     {"Images get compressed when saving: gray, at most {:.0f} DPI, JPEG quality {}",
@@ -194,7 +198,8 @@ constexpr Translation German[] = {
     {"JPEG quality", "JPEG-Qualität"},
     {"Always re-encode JPEGs at this quality", "JPEGs immer mit dieser Qualität neu kodieren"},
     {"Turn color images gray", "Farbbilder in Graustufen umwandeln"},
-    {"Black and white, for scans of text (smallest, photos suffer)", "Schwarzweiss für Textscans (am kleinsten, Fotos leiden)"},
+    {"Black and white, for scans of text (smallest, photos suffer)",
+     "Schwarzweiss für Textscans (am kleinsten, Fotos leiden)"},
     {"Sharp text over a smaller background, for color scans", "Scharfer Text über kleinerem Hintergrund, für Farbscans"},
     {"Split into separate files", "In einzelne Dateien aufteilen"},
     {"Every few pages", "Alle paar Seiten"},
@@ -219,12 +224,16 @@ constexpr Translation German[] = {
     {"Writing {}…", "{} wird geschrieben…"},
     {"{} ({} of {})", "{} ({} von {})"},
     {"Saving failed: {}", "Speichern fehlgeschlagen: {}"},
-    {"{} is open, save the selected pages under another name", "{} ist geöffnet, bitte die ausgewählten Seiten unter einem anderen Namen speichern"},
+    {"{} is open, save the selected pages under another name",
+     "{} ist geöffnet, bitte die ausgewählten Seiten unter einem anderen Namen speichern"},
     {"Saved {}", "{} gespeichert"},
-    {"The pages changed while saving, so the window stays open", "Die Seiten haben sich beim Speichern geändert, deshalb bleibt das Fenster offen"},
+    {"The pages changed while saving, so the window stays open",
+     "Die Seiten haben sich beim Speichern geändert, deshalb bleibt das Fenster offen"},
     {"Saved {} files to {}", "{} Dateien in {} gespeichert"},
-    {" ({:.1Lf} MB, shrank {} of {} images from {:.1Lf} to {:.1Lf} MB)", " ({:.1Lf} MB, {} von {} Bildern von {:.1Lf} auf {:.1Lf} MB verkleinert)"},
-    {"{} is one of the open files, choose another folder", "{} ist eine der geöffneten Dateien, bitte einen anderen Ordner wählen"},
+    {" ({:.1Lf} MB, shrank {} of {} images from {:.1Lf} to {:.1Lf} MB)",
+     " ({:.1Lf} MB, {} von {} Bildern von {:.1Lf} auf {:.1Lf} MB verkleinert)"},
+    {"{} is one of the open files, choose another folder",
+     "{} ist eine der geöffneten Dateien, bitte einen anderen Ordner wählen"},
     {"{} file is already in the folder", "{} Datei ist schon im Ordner"},
     {"{} files are already in the folder", "{} Dateien sind schon im Ordner"},
     {"Replace", "Ersetzen"},
@@ -249,8 +258,10 @@ constexpr Translation German[] = {
     {"\n- {} JPEGs get re-encoded at quality {}", "\n- {} JPEGs werden mit Qualität {} neu kodiert"},
     {"\n- {} gets stored black and white as JBIG2", "\n- {} wird schwarzweiss als JBIG2 gespeichert"},
     {"\n- {} get stored black and white as JBIG2", "\n- {} werden schwarzweiss als JBIG2 gespeichert"},
-    {"\n- {} gets split into sharp text and a background at {:.0f} DPI", "\n- {} wird in scharfen Text und einen Hintergrund mit {:.0f} DPI aufgeteilt"},
-    {"\n- {} get split into sharp text and a background at {:.0f} DPI", "\n- {} werden in scharfen Text und einen Hintergrund mit {:.0f} DPI aufgeteilt"},
+    {"\n- {} gets split into sharp text and a background at {:.0f} DPI",
+     "\n- {} wird in scharfen Text und einen Hintergrund mit {:.0f} DPI aufgeteilt"},
+    {"\n- {} get split into sharp text and a background at {:.0f} DPI",
+     "\n- {} werden in scharfen Text und einen Hintergrund mit {:.0f} DPI aufgeteilt"},
     {"\nNothing would change with these settings", "\nMit diesen Einstellungen würde sich nichts ändern"},
 };
 
@@ -308,7 +319,9 @@ std::string tr(std::string_view english)
     if (current == Language::German)
     {
         if (const auto it = german().find(english); it != german().end())
+        {
             return std::string(it->second);
+        }
 #ifndef NDEBUG
         OutputDebugStringA(std::format("PDFKram: no German for \"{}\"\n", english).c_str());
 #endif

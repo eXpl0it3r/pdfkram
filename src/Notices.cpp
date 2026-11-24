@@ -16,10 +16,14 @@ std::span<const unsigned char> resource_bytes()
 {
     HRSRC resource = FindResourceW(nullptr, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(10)); // RT_RCDATA
     if (!resource)
+    {
         return {};
+    }
     HGLOBAL data = LoadResource(nullptr, resource);
     if (!data)
+    {
         return {};
+    }
     return {static_cast<const unsigned char*>(LockResource(data)), SizeofResource(nullptr, resource)};
 }
 
@@ -29,12 +33,16 @@ std::string third_party_notices()
 {
     const std::span<const unsigned char> packed = resource_bytes();
     if (packed.empty())
+    {
         return {};
+    }
 
     z_stream stream{};
     // Adding 16 makes zlib expect a gzip header
     if (inflateInit2(&stream, 16 + MAX_WBITS) != Z_OK)
+    {
         return {};
+    }
     stream.next_in  = const_cast<Bytef*>(packed.data());
     stream.avail_in = static_cast<uInt>(packed.size());
 

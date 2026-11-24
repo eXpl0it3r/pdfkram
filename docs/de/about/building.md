@@ -19,8 +19,9 @@ Die letzte Zeile packt `pdfkram.exe` mit den Hinweisen zu verwendeter Software i
 
 Alle Abhängigkeiten werden beim Konfigurieren mit FetchContent geholt:
 
-- PDFium als die statischen Builds von [eXpl0it3r/pdfium-static](https://github.com/eXpl0it3r/pdfium-static),
-  `/MT` für die Release-Konfigurationen und `/MTd` für Debug. `PDFKRAM_PDFIUM_ARCHIVE` und
+- PDFium als die statischen Builds von
+  [eXpl0it3r/pdfium-static](https://github.com/eXpl0it3r/pdfium-static), `/MT` für die
+  Release-Konfigurationen und `/MTd` für Debug. `PDFKRAM_PDFIUM_ARCHIVE` und
   `PDFKRAM_PDFIUM_DEBUG_ARCHIVE` nehmen stattdessen lokale Pakete, ein Zip oder einen entpackten
   Ordner.
 - qpdf, zlib und libjpeg-turbo aus ihrem Quellcode. libjpeg-turbo baut `cmake/Jpeg.cmake` und
@@ -30,8 +31,8 @@ Alle Abhängigkeiten werden beim Konfigurieren mit FetchContent geholt:
   oder unverändert aus dem Ordner in `LIBWINUI_DIR`.
 - Catch2 für die Tests.
 
-Der ganze Prozess verwendet die statische CRT, weil PDFium damit gebaut ist. Deshalb braucht die
-Exe nichts ausser Windows.
+Der ganze Prozess verwendet die statische CRT, weil PDFium damit gebaut ist. Deshalb braucht die Exe
+nichts ausser Windows.
 
 ## Tests
 

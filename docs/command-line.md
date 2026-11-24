@@ -17,13 +17,13 @@ Three commands tell you about the program itself:
 
 You give pages as ranges, counted from 1, wherever a command takes them:
 
-| Range | Pages |
-|---|---|
-| `3` | page 3 |
-| `1-3,7` | pages 1, 2, 3 and 7 |
-| `10-` | page 10 to the last |
-| `z` | the last page |
-| `5-1` | pages 5 to 1, backwards |
+| Range   | Pages                               |
+| ------- | ----------------------------------- |
+| `3`     | page 3                              |
+| `1-3,7` | pages 1, 2, 3 and 7                 |
+| `10-`   | page 10 to the last                 |
+| `z`     | the last page                       |
+| `5-1`   | pages 5 to 1, backwards             |
 | `3,1-2` | page 3, then 1 and 2, in that order |
 
 ## Options for Every Written PDF
@@ -39,11 +39,11 @@ Every command that writes a PDF also takes these options:
 
 ## Exit Codes
 
-| Code | Means |
-|---|---|
-| 0 | Done |
-| 1 | An error, like a file that doesn't exist or can't be read. The message starts with `Error:` |
-| 2 | Wrong arguments. The message shows how the command is used |
+| Code | Means                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------- |
+| 0    | Done                                                                                        |
+| 1    | An error, like a file that doesn't exist or can't be read. The message starts with `Error:` |
+| 2    | Wrong arguments. The message shows how the command is used                                  |
 
 ## Commands
 
@@ -76,8 +76,8 @@ pdfkram merge <output.pdf> <input>...
 ```
 
 Writes all pages of the inputs, one after the other. Inputs can be PDFs and images, JPEGs go in as
-they are. Bookmarks, links and form fields come along, see
-[What Comes Along](usage/save.md#what-comes-along).
+they are. Bookmarks, links and form fields come along, see [What Comes
+Along](usage/save.md#what-comes-along).
 
 ```
 pdfkram merge out.pdf a.pdf b.pdf photo.jpg
@@ -145,8 +145,8 @@ Writes groups of pages into separate files in the folder:
 - `--every 10` every 10 pages into a file, named `<input>_part1.pdf` and so on. With 10 parts or
   more the numbers get leading zeros, `<input>_part01.pdf`, so the files sort in order.
 - `--ranges 1-3,4-` one file per range
-- `--at-bookmarks` one file from each top-level bookmark to the next, named after the bookmark,
-  like `1 Cover.pdf`
+- `--at-bookmarks` one file from each top-level bookmark to the next, named after the bookmark, like
+  `1 Cover.pdf`
 
 ```
 pdfkram split book.pdf chapters --at-bookmarks
@@ -160,8 +160,8 @@ pdfkram interleave <fronts.pdf> <backs.pdf> <output.pdf> [--backs-in-order]
 ```
 
 Puts the pages of a double-sided scan in order when all the fronts were scanned first and then all
-the backs. With one file, its first half are the fronts and the second half the backs. With two,
-the first holds the fronts and the second the backs, which need as many pages as the fronts, or one
+the backs. With one file, its first half are the fronts and the second half the backs. With two, the
+first holds the fronts and the second the backs, which need as many pages as the fronts, or one
 less. The backs are taken last page first, as they come from a turned-over stack, unless
 `--backs-in-order` is given.
 
@@ -203,8 +203,8 @@ Removed 2 blank pages (5, 7), wrote no-blank.pdf
 pdfkram to-images <input.pdf> <folder> [--dpi 150] [--format png|jpg] [--quality 90] [--pages <ranges>]
 ```
 
-Renders pages into image files named after the input and the page number, like
-`report_001.png`, with as many digits as the page count needs.
+Renders pages into image files named after the input and the page number, like `report_001.png`,
+with as many digits as the page count needs.
 
 `--dpi`
 :   The resolution, 150 by default

@@ -38,7 +38,9 @@ Result run_pdfkram(const std::vector<std::wstring>& arguments)
 {
     std::wstring command = quoted(fs::path(PDFKRAM_EXE).wstring());
     for (const std::wstring& argument : arguments)
+    {
         command += L" " + quoted(argument);
+    }
     // cmd.exe strips the outer quotes of a line that starts with one
     command = L"\"" + command + L" 2>&1\"";
 
@@ -47,7 +49,9 @@ Result run_pdfkram(const std::vector<std::wstring>& arguments)
     REQUIRE(pipe != nullptr);
     char buffer[4096];
     for (std::size_t read; (read = std::fread(buffer, 1, sizeof(buffer), pipe)) > 0;)
+    {
         result.output.append(buffer, read);
+    }
     result.exit_code = _pclose(pipe);
     return result;
 }
@@ -68,7 +72,10 @@ std::wstring w(const fs::path& path)
 
 struct Pdf
 {
-    explicit Pdf(const fs::path& path) { qpdf.processFile(pdfkram::to_utf8(path).c_str()); }
+    explicit Pdf(const fs::path& path)
+    {
+        qpdf.processFile(pdfkram::to_utf8(path).c_str());
+    }
 
     QPDF qpdf;
 };
@@ -83,17 +90,23 @@ std::string stream_data(QPDFObjectHandle stream)
 // page into another file keeps it, so it tells which page of the input ended up where.
 std::size_t fingerprint(QPDFObjectHandle page)
 {
-    std::string data;
+    std::string      data;
     QPDFObjectHandle contents = page.getKey("/Contents");
     if (contents.isArray())
     {
         for (QPDFObjectHandle part : contents.getArrayAsVector())
+        {
             data += stream_data(part);
+        }
     }
     else if (contents.isStream())
+    {
         data += stream_data(contents);
+    }
     for (auto& [name, image] : QPDFPageObjectHelper(page).getImages())
+    {
         data += stream_data(image);
+    }
     return std::hash<std::string>{}(data);
 }
 
@@ -102,7 +115,9 @@ std::vector<std::size_t> fingerprints(const fs::path& path)
     Pdf                      pdf(path);
     std::vector<std::size_t> prints;
     for (QPDFObjectHandle page : pdf.qpdf.getAllPages())
+    {
         prints.push_back(fingerprint(page));
+    }
     return prints;
 }
 
@@ -111,7 +126,9 @@ std::vector<std::size_t> pick(const std::vector<std::size_t>& prints, const std:
 {
     std::vector<std::size_t> picked;
     for (int number : numbers)
+    {
         picked.push_back(prints.at(static_cast<std::size_t>(number - 1)));
+    }
     return picked;
 }
 
@@ -129,7 +146,9 @@ std::vector<std::pair<std::string, int>> top_bookmarks(const fs::path& path)
     QPDFOutlineDocumentHelper                outlines(pdf.qpdf);
     for (QPDFOutlineObjectHelper& item : outlines.getTopLevelOutlines())
     {
-        const auto page = std::ranges::find_if(pages, [&](QPDFObjectHandle each) { return each.getObjGen() == item.getDestPage().getObjGen(); });
+        const auto page = std::ranges::find_if(pages,
+                                               [&](QPDFObjectHandle each)
+                                               { return each.getObjGen() == item.getDestPage().getObjGen(); });
         found.emplace_back(item.getTitle(), page == pages.end() ? 0 : static_cast<int>(page - pages.begin()) + 1);
     }
     return found;
@@ -138,10 +157,10 @@ std::vector<std::pair<std::string, int>> top_bookmarks(const fs::path& path)
 // The number of link annotations, and how many of them lead to a page that isn't in the file
 std::pair<int, int> links(const fs::path& path)
 {
-    Pdf       pdf(path);
-    const std::vector<QPDFObjectHandle> pages = pdf.qpdf.getAllPages();
-    int       count  = 0;
-    int       broken = 0;
+    Pdf                                 pdf(path);
+    const std::vector<QPDFObjectHandle> pages  = pdf.qpdf.getAllPages();
+    int                                 count  = 0;
+    int                                 broken = 0;
     for (QPDFObjectHandle page : pages)
     {
         for (QPDFAnnotationObjectHelper& annotation : QPDFPageObjectHelper(page).getAnnotations("/Link"))
@@ -150,12 +169,16 @@ std::pair<int, int> links(const fs::path& path)
             QPDFObjectHandle destination = annotation.getObjectHandle().getKey("/Dest");
             QPDFObjectHandle action      = annotation.getObjectHandle().getKey("/A");
             if (!destination.isArray() && action.isDictionary() && action.getKey("/S").isNameAndEquals("/GoTo"))
+            {
                 destination = action.getKey("/D");
+            }
             if (destination.isArray() && destination.getArrayNItems() > 0)
             {
                 const QPDFObjGen target = destination.getArrayItem(0).getObjGen();
                 if (std::ranges::none_of(pages, [&](QPDFObjectHandle each) { return each.getObjGen() == target; }))
+                {
                     ++broken;
+                }
             }
         }
     }
@@ -168,22 +191,30 @@ std::map<std::string, int> image_filters(const fs::path& path)
 {
     Pdf                        pdf(path);
     std::map<std::string, int> filters;
-    const auto                 count = [&](QPDFObjectHandle image) {
+    const auto                 count = [&](QPDFObjectHandle image)
+    {
         QPDFObjectHandle filter = image.getDict().getKey("/Filter");
         if (filter.isArray() && filter.getArrayNItems() > 0)
+        {
             filter = filter.getArrayItem(0);
+        }
         ++filters[filter.isName() ? filter.getName() : "none"];
     };
     for (QPDFObjectHandle page : pdf.qpdf.getAllPages())
     {
-        QPDFPageObjectHelper(page).forEachImage(true, [&](QPDFObjectHandle& image, QPDFObjectHandle&, const std::string&) {
-            count(image);
-            for (const char* mask : {"/Mask", "/SMask"})
-            {
-                if (QPDFObjectHandle stream = image.getDict().getKey(mask); stream.isStream())
-                    count(stream);
-            }
-        });
+        QPDFPageObjectHelper(page).forEachImage(true,
+                                                [&](QPDFObjectHandle& image, QPDFObjectHandle&, const std::string&)
+                                                {
+                                                    count(image);
+                                                    for (const char* mask : {"/Mask", "/SMask"})
+                                                    {
+                                                        if (QPDFObjectHandle stream = image.getDict().getKey(mask);
+                                                            stream.isStream())
+                                                        {
+                                                            count(stream);
+                                                        }
+                                                    }
+                                                });
     }
     return filters;
 }
@@ -202,7 +233,9 @@ std::vector<fs::path> files_in(const fs::path& folder)
 {
     std::vector<fs::path> files;
     for (const fs::directory_entry& entry : fs::directory_iterator(folder))
+    {
         files.push_back(entry.path());
+    }
     std::ranges::sort(files);
     return files;
 }
@@ -218,7 +251,8 @@ std::pair<int, int> png_size(const fs::path& path)
 {
     const std::string data = read_file(path);
     REQUIRE(data.size() > 24);
-    const auto number = [&](std::size_t at) {
+    const auto number = [&](std::size_t at)
+    {
         return (static_cast<unsigned char>(data[at]) << 24) | (static_cast<unsigned char>(data[at + 1]) << 16) |
                (static_cast<unsigned char>(data[at + 2]) << 8) | static_cast<unsigned char>(data[at + 3]);
     };
@@ -229,7 +263,9 @@ int count_of(const std::string& text, const std::string& part)
 {
     int count = 0;
     for (std::size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + part.size()))
+    {
         ++count;
+    }
     return count;
 }
 
@@ -287,7 +323,8 @@ TEST_CASE("rotate turns the given pages and only those", "[corpus][rotate]")
     std::vector<QPDFObjectHandle> before = source.qpdf.getAllPages();
     std::vector<QPDFObjectHandle> after  = result.qpdf.getAllPages();
     REQUIRE(after.size() == before.size());
-    const auto rotation = [](QPDFObjectHandle page) {
+    const auto rotation = [](QPDFObjectHandle page)
+    {
         QPDFObjectHandle rotate = QPDFPageObjectHelper(page).getAttribute("/Rotate", false);
         return rotate.isInteger() ? rotate.getIntValueAsInt() : 0;
     };
@@ -300,12 +337,12 @@ TEST_CASE("rotate turns the given pages and only those", "[corpus][rotate]")
 
 TEST_CASE("merge writes all pages and keeps the bookmarks", "[corpus][merge]")
 {
-    const TempPath output("merged.pdf");
+    const TempPath    output("merged.pdf");
     const std::string printed = run({L"merge", w(output.path()), w(Spinoff1999), w(Spinoff1993), w(Spinoff1999)});
     CHECK(printed.find("Wrote 332 pages") != std::string::npos);
 
-    std::vector<std::size_t> expected = fingerprints(Spinoff1999);
-    const std::vector<std::size_t> scans = fingerprints(Spinoff1993);
+    std::vector<std::size_t>       expected = fingerprints(Spinoff1999);
+    const std::vector<std::size_t> scans    = fingerprints(Spinoff1993);
     expected.insert(expected.end(), scans.begin(), scans.end());
     const std::vector<std::size_t> again = fingerprints(Spinoff1999);
     expected.insert(expected.end(), again.begin(), again.end());
@@ -407,7 +444,7 @@ TEST_CASE("straighten levels the skewed pages of the scans", "[corpus][straighte
 {
     SECTION("the press kit")
     {
-        const TempPath output("straight.pdf");
+        const TempPath    output("straight.pdf");
         const std::string printed = run({L"straighten", w(ApolloPressKit), w(output.path())});
         CHECK(printed.find("Straightened 19 and trimmed the edges of 0 of 254 pages") != std::string::npos);
         CHECK(page_count(output.path()) == 254);
@@ -415,7 +452,7 @@ TEST_CASE("straighten levels the skewed pages of the scans", "[corpus][straighte
     }
     SECTION("the color scans")
     {
-        const TempPath output("straight.pdf");
+        const TempPath    output("straight.pdf");
         const std::string printed = run({L"straighten", w(Spinoff1993), w(output.path())});
         CHECK(printed.find("Straightened 45 and trimmed the edges of 1 of 146 pages") != std::string::npos);
         CHECK(passes_check(output.path()));
@@ -431,7 +468,8 @@ TEST_CASE("straighten levels the skewed pages of the scans", "[corpus][straighte
 TEST_CASE("remove-blank leaves out the empty pages of a scan", "[corpus][blank]")
 {
     const TempPath output("no-blank.pdf");
-    CHECK(run({L"remove-blank", w(Spinoff1993), w(output.path())}).find("Removed 2 blank pages (5, 7)") != std::string::npos);
+    CHECK(run({L"remove-blank", w(Spinoff1993), w(output.path())}).find("Removed 2 blank pages (5, 7)") !=
+          std::string::npos);
     std::vector<std::size_t> expected = fingerprints(Spinoff1993);
     expected.erase(expected.begin() + 6);
     expected.erase(expected.begin() + 4);
@@ -455,7 +493,7 @@ TEST_CASE("to-images renders pages at the resolution", "[corpus][to-images]")
     // At 72 DPI a pixel is a point. The first page shows the right half of a spread: the crop box
     // is what's rendered.
     Pdf              pdf(Spinoff1999);
-    QPDFObjectHandle box = QPDFPageObjectHelper(pdf.qpdf.getAllPages().front()).getCropBox();
+    QPDFObjectHandle box       = QPDFPageObjectHelper(pdf.qpdf.getAllPages().front()).getCropBox();
     const auto [width, height] = png_size(images.front());
     CHECK(std::abs(width - box.getArrayItem(2).getNumericValue() + box.getArrayItem(0).getNumericValue()) <= 1);
     CHECK(std::abs(height - box.getArrayItem(3).getNumericValue() + box.getArrayItem(1).getNumericValue()) <= 1);
@@ -468,13 +506,15 @@ TEST_CASE("from-images puts JPEGs into pages as they are", "[corpus][from-images
     const std::vector<fs::path> jpegs = files_in(folder.path());
     REQUIRE(jpegs.size() == 4);
 
-    const TempPath output("from-images.pdf");
+    const TempPath            output("from-images.pdf");
     std::vector<std::wstring> arguments{L"from-images", w(output.path())};
     for (const fs::path& jpeg : jpegs)
+    {
         arguments.push_back(w(jpeg));
+    }
     CHECK(run(arguments).find("Wrote 4 pages") != std::string::npos);
 
-    Pdf pdf(output.path());
+    Pdf                                 pdf(output.path());
     const std::vector<QPDFObjectHandle> pages = pdf.qpdf.getAllPages();
     REQUIRE(pages.size() == 4);
     for (std::size_t i = 0; i < pages.size(); ++i)
@@ -491,17 +531,21 @@ TEST_CASE("extract-images writes JPEGs as they are stored", "[corpus][extract-im
     CHECK(run({L"extract-images", w(Spinoff1993), w(folder.path()), L"--pages", L"10-14"}).find("Extracted 5 images") !=
           std::string::npos);
 
-    Pdf                      pdf(Spinoff1993);
-    std::vector<std::string> stored;
+    Pdf                                 pdf(Spinoff1993);
+    std::vector<std::string>            stored;
     const std::vector<QPDFObjectHandle> pages = pdf.qpdf.getAllPages();
     for (std::size_t i = 9; i < 14; ++i)
     {
         for (auto& [name, image] : QPDFPageObjectHelper(pages[i]).getImages())
+        {
             stored.push_back(stream_data(image));
+        }
     }
     std::vector<std::string> written;
     for (const fs::path& file : files_in(folder.path()))
+    {
         written.push_back(read_file(file));
+    }
     std::ranges::sort(stored);
     std::ranges::sort(written);
     CHECK(written == stored);
@@ -533,7 +577,8 @@ TEST_CASE("compress shrinks the images of each kind of scan", "[corpus][compress
         const TempPath part("part.pdf");
         const TempPath output("bw.pdf");
         run({L"pages", w(ApolloPressKit), L"2-8", w(part.path())});
-        CHECK(run({L"compress", w(part.path()), w(output.path()), L"--bw"}).find("Nothing to compress") != std::string::npos);
+        CHECK(run({L"compress", w(part.path()), w(output.path()), L"--bw"}).find("Nothing to compress") !=
+              std::string::npos);
         CHECK_FALSE(fs::exists(output.path()));
     }
     SECTION("color scans as mixed raster content")

@@ -9,41 +9,42 @@ import std;
 namespace pdfkram
 {
 
-/// How the file gets written, apart from what's on the pages
 struct WriteOptions
 {
-    /// Fast web view: a browser shows the first page before the rest of the file has loaded
+    /// Lets a browser show the first page before the rest of the file has loaded
     bool linearize = false;
-    /// Leaves out the title, author and other document information, the XMP metadata, and what
-    /// other apps keep in the pages for themselves
+    /// Drops the document information, the XMP metadata and the private data apps keep in pages
     bool remove_metadata = false;
 
     friend bool operator==(const WriteOptions&, const WriteOptions&) = default;
 };
 
-/// Writes `pages` of `sources` in that order into a new PDF at `output`. Annotations and form
-/// fields come along; links to pages that aren't part of the output get removed. Bookmarks come
-/// along as far as their pages do, one leading to a page that didn't moves its own ones up a
-/// level; named destinations are dropped. The document information comes from the first PDF. The
-/// images get shrunk on the way with `compression` for all pages, or else with each page's own
-/// PageRef::compression. Throws std::runtime_error on failure.
-CompressStats assemble(std::span<const Source> sources, std::span<const PageRef> pages, const std::filesystem::path& output,
-                       const CompressOptions* compression = nullptr, const ProgressHandler& progress = {},
-                       const WriteOptions& writing = {});
+/// Writes `pages` of `sources` in that order into a new PDF at `output`, with the document
+/// information of the first PDF. Links to pages that are left out are removed, named destinations
+/// are dropped, and a bookmark whose page is left out hands its children up a level.
+/// `compression` applies to all pages, without it each page's PageRef::compression does. Throws
+/// std::runtime_error on failure.
+CompressStats assemble(std::span<const Source>      sources,
+                       std::span<const PageRef>     pages,
+                       const std::filesystem::path& output,
+                       const CompressOptions*       compression = nullptr,
+                       const ProgressHandler&       progress    = {},
+                       const WriteOptions&          writing     = {});
 
 /// The images on `pages` of `sources` as saving would put them together, with ImageUse::pages
 /// counting positions in `pages`. Writes nothing. Throws std::runtime_error on failure.
 [[nodiscard]] std::vector<ImageUse> analyze_document(std::span<const Source> sources, std::span<const PageRef> pages);
 
-/// Writes the whole document
-CompressStats assemble(const Document& document, const std::filesystem::path& output, const CompressOptions* compression = nullptr,
-                       const WriteOptions& writing = {});
+/// The overload above for every page of `document`, in its order
+CompressStats assemble(const Document&              document,
+                       const std::filesystem::path& output,
+                       const CompressOptions*       compression = nullptr,
+                       const WriteOptions&          writing     = {});
 
-/// A top-level bookmark and where its page is
 struct Bookmark
 {
     std::string title;
-    std::size_t position = 0; ///< In the pages it was looked up for
+    std::size_t position = 0; ///< Index into the `pages` passed to top_bookmarks()
 };
 
 /// The top-level bookmarks of the PDFs among `sources` whose page is one of `pages`, in page
@@ -61,7 +62,9 @@ struct PagePart
 
 /// `page_count` pages split where each of `bookmarks` (in page order) starts, each part titled
 /// after its bookmark. Pages before the first bookmark make a part titled `untitled`.
-[[nodiscard]] std::vector<PagePart> parts_at_bookmarks(std::span<const Bookmark> bookmarks, std::size_t page_count, const std::string& untitled);
+[[nodiscard]] std::vector<PagePart> parts_at_bookmarks(std::span<const Bookmark> bookmarks,
+                                                       std::size_t               page_count,
+                                                       const std::string&        untitled);
 
 /// `title` as part of a file name: without the characters Windows doesn't allow there, and cut
 /// short to 80 characters

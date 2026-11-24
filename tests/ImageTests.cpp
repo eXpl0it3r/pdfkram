@@ -48,9 +48,9 @@ TEST_CASE("Rotating images", "[images]")
 
 TEST_CASE("A JPEG becomes a page as it is", "[images]")
 {
-    const TempPath jpeg("photo.jpg");
-    const TempPath output("photo.pdf");
-    const TempPath folder("extracted");
+    const TempPath                  jpeg("photo.jpg");
+    const TempPath                  output("photo.pdf");
+    const TempPath                  folder("extracted");
     const std::vector<std::uint8_t> data = pdfkram::encode_image(test_image(), pdfkram::ImageFormat::Jpeg, 90);
     pdfkram::write_file(jpeg.path(), data);
 
@@ -59,8 +59,8 @@ TEST_CASE("A JPEG becomes a page as it is", "[images]")
     REQUIRE(document.pages().size() == 1);
     pdfkram::assemble(document, output.path());
 
-    const pdfkram::PdfiumLibrary  library;
-    const pdfkram::PdfiumDocument pdf(output.path());
+    const pdfkram::PdfiumLibrary             library;
+    const pdfkram::PdfiumDocument            pdf(output.path());
     const std::vector<std::filesystem::path> files = pdfkram::extract_images(pdf, {}, folder.path(), "photo");
     REQUIRE(files.size() == 1);
     CHECK(files[0].extension() == ".jpg");
@@ -91,12 +91,14 @@ TEST_CASE("Extracted palette and black and white images keep their colors", "[im
         bilevel.getDict().replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(1));
         bilevel.getDict().replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceGray"));
 
-        QPDFObjectHandle page = pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Type /Page /MediaBox [0 0 100 100] /Resources << >> >>"));
+        QPDFObjectHandle page = pdf.makeIndirectObject(
+            QPDFObjectHandle::parse("<< /Type /Page /MediaBox [0 0 100 100] /Resources << >> >>"));
         QPDFObjectHandle images = QPDFObjectHandle::newDictionary();
         images.replaceKey("/Im0", palette);
         images.replaceKey("/Im1", bilevel);
         page.getKey("/Resources").replaceKey("/XObject", images);
-        page.replaceKey("/Contents", QPDFObjectHandle::newStream(&pdf, "q 20 0 0 10 0 0 cm /Im0 Do Q q 80 0 0 10 0 50 cm /Im1 Do Q"));
+        page.replaceKey("/Contents",
+                        QPDFObjectHandle::newStream(&pdf, "q 20 0 0 10 0 0 cm /Im0 Do Q q 80 0 0 10 0 50 cm /Im1 Do Q"));
         QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
         QPDFWriter writer(pdf, pdfkram::to_utf8(file.path()).c_str());
         writer.write();
@@ -153,7 +155,8 @@ TEST_CASE("An image used twice is stored once", "[images]")
     pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
     const std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
     REQUIRE(pages.size() == 2);
-    const auto image = [](QPDFObjectHandle page) { return page.getKey("/Resources").getKey("/XObject").getKey("/Im0").getObjGen(); };
+    const auto image = [](QPDFObjectHandle page)
+    { return page.getKey("/Resources").getKey("/XObject").getKey("/Im0").getObjGen(); };
     CHECK(image(pages[0]) == image(pages[1]));
     // Turning the second leaves the first as it was
     CHECK(pages[0].getKey("/Rotate").isNull());

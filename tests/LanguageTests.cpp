@@ -16,11 +16,17 @@ std::string placeholders(std::string_view text)
     for (char c : text)
     {
         if (c == '{')
+        {
             ++depth;
+        }
         if (depth > 0)
+        {
             found += c;
+        }
         if (c == '}')
+        {
             --depth;
+        }
     }
     return found;
 }
@@ -28,8 +34,14 @@ std::string placeholders(std::string_view text)
 // Sets a language for one test and goes back to English after
 struct LanguageScope
 {
-    explicit LanguageScope(pdfkram::Language language) { pdfkram::set_language(language); }
-    ~LanguageScope() { pdfkram::set_language(pdfkram::Language::English); }
+    explicit LanguageScope(pdfkram::Language language)
+    {
+        pdfkram::set_language(language);
+    }
+    ~LanguageScope()
+    {
+        pdfkram::set_language(pdfkram::Language::English);
+    }
 };
 
 } // namespace
@@ -62,5 +74,6 @@ TEST_CASE("Texts follow the language", "[language]")
     preview.bytes    = 5'800'000;
     preview.max_dpi  = 300.0;
     preview.to_scale = 3;
-    CHECK(pdfkram::describe_preview(preview, {}) == "3 Bilder, 5,8 MB, mit bis zu 300 DPI dargestellt\n- 3 werden auf 150 DPI verkleinert");
+    CHECK(pdfkram::describe_preview(preview, {}) ==
+          "3 Bilder, 5,8 MB, mit bis zu 300 DPI dargestellt\n- 3 werden auf 150 DPI verkleinert");
 }

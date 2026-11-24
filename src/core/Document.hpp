@@ -20,12 +20,15 @@ struct Source
     std::filesystem::path original; ///< The file as it was opened, when `path` is a copy of it
     Kind                  kind       = Kind::Pdf;
     int                   page_count = 0;
-    std::string           password; ///< For encrypted PDFs
+    std::string           password;     ///< For encrypted PDFs
     double                width  = 0.0; ///< Of a blank page, in points
     double                height = 0.0;
 
-    /// The file to name things after and show, which stays the opened one when `path` is a copy
-    [[nodiscard]] const std::filesystem::path& file() const { return original.empty() ? path : original; }
+    /// The opened file, also while `path` points at a copy, for names and display
+    [[nodiscard]] const std::filesystem::path& file() const
+    {
+        return original.empty() ? path : original;
+    }
 };
 
 /// Straightening and trimming of a page, as it shows before PageRef::rotation turns it. Saving
@@ -38,7 +41,10 @@ struct PageAdjust
     double right  = 0.0;
     double bottom = 0.0;
 
-    [[nodiscard]] bool empty() const { return angle == 0.0 && left == 0.0 && top == 0.0 && right == 0.0 && bottom == 0.0; }
+    [[nodiscard]] bool empty() const
+    {
+        return angle == 0.0 && left == 0.0 && top == 0.0 && right == 0.0 && bottom == 0.0;
+    }
 
     friend bool operator==(const PageAdjust&, const PageAdjust&) = default;
 };
@@ -71,13 +77,24 @@ public:
     {
         Source& source = m_sources.at(index);
         if (source.original.empty())
+        {
             source.original = source.path;
+        }
         source.path = std::move(path);
     }
 
-    [[nodiscard]] const std::vector<Source>&  sources() const { return m_sources; }
-    [[nodiscard]] const std::vector<PageRef>& pages() const { return m_pages; }
-    [[nodiscard]] std::vector<PageRef>&       pages() { return m_pages; }
+    [[nodiscard]] const std::vector<Source>& sources() const
+    {
+        return m_sources;
+    }
+    [[nodiscard]] const std::vector<PageRef>& pages() const
+    {
+        return m_pages;
+    }
+    [[nodiscard]] std::vector<PageRef>& pages()
+    {
+        return m_pages;
+    }
 
     /// Moves the pages at `indices` so they start at `target` (an index into the pages before the
     /// move), keeping their order

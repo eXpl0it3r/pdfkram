@@ -7,16 +7,16 @@ close to the top or the bottom of the window.
 
 ## Rotate, Delete, Duplicate
 
-- **Rotate left** and **Rotate right** in the command bar or a page's context menu turn the
-  selected pages by 90 degrees.
+- **Rotate left** and **Rotate right** in the command bar or a page's context menu turn the selected
+  pages by 90 degrees.
 - **Delete** removes them.
-- **Duplicate** in the context menu or the overflow menu, or ++ctrl+d++, puts copies of the
-  selected pages right after the last of them and selects the copies.
+- **Duplicate** in the context menu or the overflow menu, or ++ctrl+d++, puts copies of the selected
+  pages right after the last of them and selects the copies.
 
 ## Blank Pages
 
-**Insert a blank page** in a page's context menu puts an empty page before or after it, as large
-as that page. **Add > Blank page** puts one at the end, as large as the last page.
+**Insert a blank page** in a page's context menu puts an empty page before or after it, as large as
+that page. **Add > Blank page** puts one at the end, as large as the last page.
 
 ## Copy a Page as an Image
 
@@ -31,16 +31,16 @@ Double-click a page, or press ++enter++, to see it large.
 ![The page view showing page 9 of Spinoff 1999, with buttons to page through and zoom](../assets/screenshots/page-view-light.png#only-light)
 ![The page view showing page 9 of Spinoff 1999, with buttons to page through and zoom](../assets/screenshots/page-view-dark.png#only-dark)
 
-| To | Use |
-|---|---|
-| Page through | the arrow keys or the mouse wheel, or the buttons in the bar |
-| Zoom | ++ctrl++ and the mouse wheel, the zoom buttons, or Fit to window |
-| Go back to the pages | ++esc++ or Back to the pages |
+| To                   | Use                                                              |
+| -------------------- | ---------------------------------------------------------------- |
+| Page through         | the arrow keys or the mouse wheel, or the buttons in the bar     |
+| Zoom                 | ++ctrl++ and the mouse wheel, the zoom buttons, or Fit to window |
+| Go back to the pages | ++esc++ or Back to the pages                                     |
 
 ## Thumbnail Size
 
-The slider in the status bar makes the thumbnails larger or smaller. You can also change their
-size with:
+The slider in the status bar makes the thumbnails larger or smaller. You can also change their size
+with:
 
 - ++ctrl++ and the mouse wheel
 - ++ctrl+plus++ and ++ctrl+minus++ on the keypad

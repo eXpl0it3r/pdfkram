@@ -1,7 +1,7 @@
 # About
 
-PDFKram is written in C++ and licensed under the
-[MIT license](https://github.com/eXpl0it3r/pdfkram/blob/master/LICENSE). The source is on
+PDFKram is written in C++ and licensed under the [MIT
+license](https://github.com/eXpl0it3r/pdfkram/blob/master/LICENSE). The source is on
 [GitHub](https://github.com/eXpl0it3r/pdfkram), and bugs and ideas go into its
 [issues](https://github.com/eXpl0it3r/pdfkram/issues).
 

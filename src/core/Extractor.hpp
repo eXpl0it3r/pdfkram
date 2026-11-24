@@ -12,8 +12,10 @@ namespace pdfkram
 /// `<stem>_p<page>_<n>.<ext>`. JPEG and JPEG 2000 images are written as they're stored; the
 /// rest is decoded and written as PNG, without their masks. An image used several times is
 /// written once. Returns the files written. Throws std::runtime_error.
-std::vector<std::filesystem::path> extract_images(const PdfiumDocument& document, const std::vector<int>& pages,
-                                                  const std::filesystem::path& folder, const std::string& stem);
+std::vector<std::filesystem::path> extract_images(const PdfiumDocument&        document,
+                                                  const std::vector<int>&      pages,
+                                                  const std::filesystem::path& folder,
+                                                  const std::string&           stem);
 
 struct ExportOptions
 {
@@ -22,8 +24,11 @@ struct ExportOptions
     int         quality = 90; ///< For JPEG
 };
 
-/// Renders a page and writes it as an image file
-void export_page(const PdfiumDocument& document, int index, int rotation, const PageAdjust& adjust, const ExportOptions& options,
+void export_page(const PdfiumDocument&        document,
+                 int                          index,
+                 int                          rotation,
+                 const PageAdjust&            adjust,
+                 const ExportOptions&         options,
                  const std::filesystem::path& file);
 
 /// The file extension for a format, with the dot

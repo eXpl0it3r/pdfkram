@@ -14,7 +14,12 @@ namespace pdfkram
 [[nodiscard]] QPDFObjectHandle make_image_page(QPDF& pdf, const std::filesystem::path& path, int frame);
 
 /// An image XObject holding JPEG data as it is. `components` is 1, 3 or 4.
-[[nodiscard]] QPDFObjectHandle make_jpeg_image(QPDF& pdf, std::string data, int width, int height, int components,
-                                               bool adobe_inverted = false);
+[[nodiscard]] QPDFObjectHandle make_jpeg_image(
+    QPDF&       pdf,
+    std::string data,
+    int         width,
+    int         height,
+    int         components,
+    bool        adobe_inverted = false);
 
 } // namespace pdfkram

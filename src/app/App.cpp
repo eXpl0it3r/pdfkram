@@ -8,11 +8,17 @@ namespace pdfkram::app
 std::optional<StartTask> start_task(std::string_view argument)
 {
     if (argument == "--open")
+    {
         return StartTask::Open;
+    }
     if (argument == "--compress")
+    {
         return StartTask::Compress;
+    }
     if (argument == "--images-to-pdf")
+    {
         return StartTask::ImagesToPdf;
+    }
     return std::nullopt;
 }
 

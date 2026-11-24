@@ -35,7 +35,10 @@ public:
     PdfiumDocument(PdfiumDocument&&) noexcept;
     PdfiumDocument& operator=(PdfiumDocument&&) noexcept;
 
-    [[nodiscard]] FPDF_DOCUMENT get() const { return m_document; }
+    [[nodiscard]] FPDF_DOCUMENT get() const
+    {
+        return m_document;
+    }
     [[nodiscard]] int page_count() const;
 
 private:

@@ -25,8 +25,11 @@ struct RenderOptions
 /// Renders one page with its annotations on white. `rotation` (0, 90, 180, 270) turns it clockwise
 /// on top of the page's own rotation, after `adjust` straightened and trimmed it. The size options
 /// apply to the page as it comes out. Throws std::runtime_error.
-[[nodiscard]] Image render_page(const PdfiumDocument& document, int index, int rotation, const RenderOptions& options,
-                                const PageAdjust& adjust = {});
+[[nodiscard]] Image render_page(const PdfiumDocument& document,
+                                int                   index,
+                                int                   rotation,
+                                const RenderOptions&  options,
+                                const PageAdjust&     adjust = {});
 
 /// The middle `width` x `height` pixels of a page rendered at `dpi`, the whole page when it's
 /// smaller, without rendering the rest. Throws std::runtime_error.
@@ -37,8 +40,12 @@ using PixelAllocator = std::function<std::span<std::uint8_t>(int width, int heig
 
 /// Renders like render_page(), but in PDFium's own layout: B, G, R, A, opaque, into the bytes
 /// `allocate` gives, so a caller that shows them in that layout needs no pass over the pixels
-void render_page_bgra(const PdfiumDocument& document, int index, int rotation, const RenderOptions& options,
-                      const PixelAllocator& allocate, const PageAdjust& adjust = {});
+void render_page_bgra(const PdfiumDocument& document,
+                      int                   index,
+                      int                   rotation,
+                      const RenderOptions&  options,
+                      const PixelAllocator& allocate,
+                      const PageAdjust&     adjust = {});
 
 /// Thrown for a file that's blocked while a save replaces it
 class FileBlocked : public std::runtime_error
@@ -107,8 +114,11 @@ public:
         return queue(std::move(job), Queue::Droppable);
     }
 
-    /// Renders a page of a PDF file
-    std::future<Image> render(std::filesystem::path path, int index, int rotation, RenderOptions options, std::string password = {});
+    std::future<Image> render(std::filesystem::path path,
+                              int                   index,
+                              int                   rotation,
+                              RenderOptions         options,
+                              std::string           password = {});
 
     /// Drops the jobs from run_droppable() that haven't started yet; their futures report
     /// std::future_errc::broken_promise. Every other job still runs.

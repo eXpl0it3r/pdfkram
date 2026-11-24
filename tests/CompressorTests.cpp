@@ -78,7 +78,9 @@ QPDFObjectHandle first_image(QPDF& pdf)
     for (QPDFObjectHandle object : pdf.getAllObjects())
     {
         if (object.isStream() && object.getDict().getKey("/Subtype").isNameAndEquals("/Image"))
+        {
             return object;
+        }
     }
     return QPDFObjectHandle::newNull();
 }
@@ -120,7 +122,10 @@ TEST_CASE("Compressing tells how far it got", "[compress]")
     document.add_file(input.path());
     const pdfkram::CompressOptions options{.target_dpi = 150.0, .jpeg_quality = 75};
     std::vector<pdfkram::Progress> steps;
-    pdfkram::assemble(document.sources(), document.pages(), output.path(), &options,
+    pdfkram::assemble(document.sources(),
+                      document.pages(),
+                      output.path(),
+                      &options,
                       [&](const pdfkram::Progress& step) { steps.push_back(step); });
 
     REQUIRE(!steps.empty());
@@ -168,7 +173,9 @@ void write_bilevel(const std::filesystem::path& path)
         for (int x = 0; x < width; ++x)
         {
             if (x / 10 % 2 == 0 || x == y)
+            {
                 pixels[y * stride + x / 8] = static_cast<char>(pixels[y * stride + x / 8] & ~(0x80 >> (x % 8)));
+            }
         }
     }
     QPDFObjectHandle image = QPDFObjectHandle::newStream(&pdf, pixels);
@@ -179,13 +186,14 @@ void write_bilevel(const std::filesystem::path& path)
     image.getDict().replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(1));
     image.getDict().replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceGray"));
 
-    QPDFObjectHandle page = pdf.makeIndirectObject(QPDFObjectHandle::parse(
-        std::format("<< /Type /Page /MediaBox [0 0 {} {}] >>", width, height)));
+    QPDFObjectHandle page = pdf.makeIndirectObject(
+        QPDFObjectHandle::parse(std::format("<< /Type /Page /MediaBox [0 0 {} {}] >>", width, height)));
     QPDFObjectHandle resources = QPDFObjectHandle::newDictionary();
     resources.replaceKey("/XObject", QPDFObjectHandle::newDictionary());
     resources.getKey("/XObject").replaceKey("/Im0", image);
     page.replaceKey("/Resources", resources);
-    page.replaceKey("/Contents", QPDFObjectHandle::newStream(&pdf, std::format("q {} 0 0 {} 0 0 cm /Im0 Do Q", width, height)));
+    page.replaceKey("/Contents",
+                    QPDFObjectHandle::newStream(&pdf, std::format("q {} 0 0 {} 0 0 cm /Im0 Do Q", width, height)));
     QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
 
     QPDFWriter writer(pdf, pdfkram::to_utf8(path).c_str());
@@ -229,7 +237,9 @@ std::vector<long long> image_widths(const std::filesystem::path& path)
     for (QPDFObjectHandle object : pdf.getAllObjects())
     {
         if (object.isStream() && object.getDict().getKey("/Subtype").isNameAndEquals("/Image"))
+        {
             widths.push_back(object.getDict().getKey("/Width").getIntValue());
+        }
     }
     std::ranges::sort(widths);
     return widths;
@@ -248,7 +258,7 @@ TEST_CASE("Each page's own settings compress only its images", "[compress]")
     pdfkram::Document document;
     document.add_file(first.path());
     document.add_file(second.path());
-    document.pages()[0].compression = pdfkram::CompressOptions{.target_dpi = 150.0};
+    document.pages()[0].compression    = pdfkram::CompressOptions{.target_dpi = 150.0};
     const pdfkram::CompressStats stats = pdfkram::assemble(document, output.path());
 
     CHECK(stats.images == 2);
@@ -285,7 +295,8 @@ TEST_CASE("An image on several pages gets the gentlest of their settings", "[com
         const std::vector<pdfkram::ImageUse> uses = pdfkram::analyze_document(document.sources(), document.pages());
         REQUIRE(uses.size() == 1);
         CHECK(uses[0].pages == std::vector<std::size_t>{0, 1});
-        const std::vector<std::optional<pdfkram::CompressOptions>> each{document.pages()[0].compression, document.pages()[1].compression};
+        const std::vector<std::optional<pdfkram::CompressOptions>> each{document.pages()[0].compression,
+                                                                        document.pages()[1].compression};
         CHECK(pdfkram::image_options(uses[0], each)->target_dpi == 200.0);
     }
 }
@@ -304,12 +315,12 @@ void write_color_scan(const std::filesystem::path& path, bool with_text)
     {
         for (int x = 0; x < Width; ++x)
         {
-            auto* pixel = reinterpret_cast<std::uint8_t*>(&pixels[(static_cast<std::size_t>(y) * Width + x) * 3]);
-            pixel[0]    = static_cast<std::uint8_t>(250 - x / 40);
-            pixel[1]    = static_cast<std::uint8_t>(245 - x / 40);
-            pixel[2]    = static_cast<std::uint8_t>(215 - x / 40);
-            const bool text = with_text && y >= 100 && y < 560 && (y - 100) % 40 < 22 && x >= 100 && x < 1500 && (x / 3) % 7 < 3 &&
-                              ((y - 100) % 40 < 4 || (x / 3) % 7 == 0 || (y - 100) % 40 >= 18);
+            auto* pixel     = reinterpret_cast<std::uint8_t*>(&pixels[(static_cast<std::size_t>(y) * Width + x) * 3]);
+            pixel[0]        = static_cast<std::uint8_t>(250 - x / 40);
+            pixel[1]        = static_cast<std::uint8_t>(245 - x / 40);
+            pixel[2]        = static_cast<std::uint8_t>(215 - x / 40);
+            const bool text = with_text && y >= 100 && y < 560 && (y - 100) % 40 < 22 && x >= 100 && x < 1500 &&
+                              (x / 3) % 7 < 3 && ((y - 100) % 40 < 4 || (x / 3) % 7 == 0 || (y - 100) % 40 >= 18);
             if (text)
             {
                 pixel[0] = 20;
@@ -403,8 +414,8 @@ TEST_CASE("Color scans get split into sharp text over a smaller background", "[c
     const pdfkram::Image          original = pdfkram::render_page(before, 0, 0, {.dpi = 150.0});
     const pdfkram::Image          layered  = pdfkram::render_page(after, 0, 0, {.dpi = 150.0});
     REQUIRE(original.width == layered.width);
-    CHECK(difference(original, layered, 50, 50, 750, 280) < 12.0);  // text
-    CHECK(difference(original, layered, 50, 320, 400, 580) < 6.0);  // paper
+    CHECK(difference(original, layered, 50, 50, 750, 280) < 12.0);   // text
+    CHECK(difference(original, layered, 50, 320, 400, 580) < 6.0);   // paper
     CHECK(difference(original, layered, 470, 370, 680, 530) < 12.0); // photo
     // A pixel in the middle of a stroke is as dark as it was
     const std::size_t stroke = (static_cast<std::size_t>(50) * original.width + 54) * 4;
@@ -443,7 +454,7 @@ void write_image_page(const std::filesystem::path& path, const std::function<QPD
     image.getDict().replaceKey("/Type", QPDFObjectHandle::newName("/XObject"));
     image.getDict().replaceKey("/Subtype", QPDFObjectHandle::newName("/Image"));
 
-    QPDFObjectHandle page      = pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Type /Page /MediaBox [0 0 288 216] >>"));
+    QPDFObjectHandle page = pdf.makeIndirectObject(QPDFObjectHandle::parse("<< /Type /Page /MediaBox [0 0 288 216] >>"));
     QPDFObjectHandle resources = QPDFObjectHandle::newDictionary();
     resources.replaceKey("/XObject", QPDFObjectHandle::newDictionary());
     resources.getKey("/XObject").replaceKey("/Im0", image);
@@ -466,26 +477,33 @@ QPDFObjectHandle indexed_image(QPDF& pdf, int width, int height, int bits, const
     {
         for (int x = 0; x < width; ++x)
         {
-            const unsigned    hash  = static_cast<unsigned>(x) * 2654435761u ^ static_cast<unsigned>(y) * 40503u;
-            const int         index = static_cast<int>((static_cast<unsigned>(x * count / width) + (hash >> 13) % 3) % static_cast<unsigned>(count));
-            const std::size_t bit   = static_cast<std::size_t>(x) * bits;
-            char&             byte  = data[y * stride + bit / 8];
-            byte                    = static_cast<char>(byte | (index << (8 - bits - bit % 8)));
+            const unsigned hash  = static_cast<unsigned>(x) * 2654435761u ^ static_cast<unsigned>(y) * 40503u;
+            const int      index = static_cast<int>(
+                (static_cast<unsigned>(x * count / width) + (hash >> 13) % 3) % static_cast<unsigned>(count));
+            const std::size_t bit  = static_cast<std::size_t>(x) * bits;
+            char&             byte = data[y * stride + bit / 8];
+            byte                   = static_cast<char>(byte | (index << (8 - bits - bit % 8)));
         }
     }
     QPDFObjectHandle image = QPDFObjectHandle::newStream(&pdf, data);
     image.getDict().replaceKey("/Width", QPDFObjectHandle::newInteger(width));
     image.getDict().replaceKey("/Height", QPDFObjectHandle::newInteger(height));
     image.getDict().replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(bits));
-    image.getDict().replaceKey("/ColorSpace", QPDFObjectHandle::newArray(std::vector<QPDFObjectHandle>{
-                                                  QPDFObjectHandle::newName("/Indexed"), QPDFObjectHandle::newName(base),
-                                                  QPDFObjectHandle::newInteger(count - 1), QPDFObjectHandle::newString(colors)}));
+    image.getDict().replaceKey("/ColorSpace",
+                               QPDFObjectHandle::newArray(
+                                   std::vector<QPDFObjectHandle>{QPDFObjectHandle::newName("/Indexed"),
+                                                                 QPDFObjectHandle::newName(base),
+                                                                 QPDFObjectHandle::newInteger(count - 1),
+                                                                 QPDFObjectHandle::newString(colors)}));
     return image;
 }
 
-// Compresses the page of `input` into `output` and returns its image, as `pdf` read it
-QPDFObjectHandle compressed_image(const std::filesystem::path& input, const std::filesystem::path& output,
-                                  const pdfkram::CompressOptions& options, int& changed, QPDF& pdf)
+// The handle is only valid while `pdf` lives, so the caller owns it
+QPDFObjectHandle compressed_image(const std::filesystem::path&    input,
+                                  const std::filesystem::path&    output,
+                                  const pdfkram::CompressOptions& options,
+                                  int&                            changed,
+                                  QPDF&                           pdf)
 {
     pdfkram::Document document;
     document.add_file(input);
@@ -498,23 +516,28 @@ QPDFObjectHandle compressed_image(const std::filesystem::path& input, const std:
 
 TEST_CASE("An image with a palette is compressed as the colors it shows", "[compress]")
 {
-    const auto [bits, base] = GENERATE(std::pair{8, "/DeviceGray"}, std::pair{4, "/DeviceRGB"}, std::pair{2, "/DeviceGray"});
+    const auto [bits,
+                base] = GENERATE(std::pair{8, "/DeviceGray"}, std::pair{4, "/DeviceRGB"}, std::pair{2, "/DeviceGray"});
     std::string colors;
     const int   count = 1 << bits;
     for (int i = 0; i < count; ++i)
     {
         if (std::string_view(base) == "/DeviceGray")
+        {
             colors += static_cast<char>(i * 255 / (count - 1));
+        }
         else
+        {
             colors += std::string{static_cast<char>(i * 16), static_cast<char>(255 - i * 16), static_cast<char>(i * 5)};
+        }
     }
     const TempPath input(std::format("palette{}.pdf", bits));
     const TempPath output(std::format("palette{}-small.pdf", bits));
     // 600 DPI, so the noise averages out when it gets scaled down to 150
     write_image_page(input.path(), [&](QPDF& pdf) { return indexed_image(pdf, 2400, 1800, bits, base, colors); });
 
-    int              changed = 0;
-    QPDF             pdf;
+    int  changed = 0;
+    QPDF pdf;
     QPDFObjectHandle image = compressed_image(input.path(), output.path(), {.target_dpi = 150.0, .jpeg_quality = 75}, changed, pdf);
     CHECK(changed == 1);
     CHECK(image.getDict().getKey("/Filter").isNameAndEquals("/DCTDecode"));
@@ -531,7 +554,9 @@ TEST_CASE("An image with a palette is compressed as the colors it shows", "[comp
     REQUIRE(before.width == after.width);
     double total = 0.0;
     for (std::size_t i = 0; i < before.rgba.size(); ++i)
+    {
         total += std::abs(static_cast<int>(before.rgba[i]) - static_cast<int>(after.rgba[i]));
+    }
     CHECK(total / static_cast<double>(before.rgba.size()) < 16.0);
 }
 
@@ -540,7 +565,9 @@ TEST_CASE("The quality of a JPEG can be told from its tables", "[compress][jpeg]
     pdfkram::RasterImage image{.width = 64, .height = 64, .components = 3};
     image.pixels.resize(image.stride() * 64);
     for (std::size_t i = 0; i < image.pixels.size(); ++i)
+    {
         image.pixels[i] = static_cast<std::uint8_t>((i * 37) % 251);
+    }
 
     const std::optional<int> low    = pdfkram::jpeg_quality(pdfkram::encode_jpeg(image, 20));
     const std::optional<int> middle = pdfkram::jpeg_quality(pdfkram::encode_jpeg(image, 60));
@@ -573,21 +600,27 @@ TEST_CASE("A color JPEG of low quality gets smaller when it turns gray", "[compr
     const std::vector<std::uint8_t> jpeg = pdfkram::encode_jpeg(photo, 25);
     const TempPath                  input("low-quality.pdf");
     const TempPath                  output("low-quality-gray.pdf");
-    write_image_page(input.path(), [&](QPDF& pdf) {
-        QPDFObjectHandle image = QPDFObjectHandle::newStream(&pdf);
-        image.replaceStreamData(std::string(reinterpret_cast<const char*>(jpeg.data()), jpeg.size()),
-                                QPDFObjectHandle::newName("/DCTDecode"), QPDFObjectHandle::newNull());
-        image.getDict().replaceKey("/Width", QPDFObjectHandle::newInteger(600));
-        image.getDict().replaceKey("/Height", QPDFObjectHandle::newInteger(450));
-        image.getDict().replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(8));
-        image.getDict().replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceRGB"));
-        return image;
-    });
+    write_image_page(input.path(),
+                     [&](QPDF& pdf)
+                     {
+                         QPDFObjectHandle image = QPDFObjectHandle::newStream(&pdf);
+                         image.replaceStreamData(std::string(reinterpret_cast<const char*>(jpeg.data()), jpeg.size()),
+                                                 QPDFObjectHandle::newName("/DCTDecode"),
+                                                 QPDFObjectHandle::newNull());
+                         image.getDict().replaceKey("/Width", QPDFObjectHandle::newInteger(600));
+                         image.getDict().replaceKey("/Height", QPDFObjectHandle::newInteger(450));
+                         image.getDict().replaceKey("/BitsPerComponent", QPDFObjectHandle::newInteger(8));
+                         image.getDict().replaceKey("/ColorSpace", QPDFObjectHandle::newName("/DeviceRGB"));
+                         return image;
+                     });
 
     int              changed = 0;
     QPDF             pdf;
-    QPDFObjectHandle image =
-        compressed_image(input.path(), output.path(), {.target_dpi = 150.0, .jpeg_quality = 75, .grayscale = true}, changed, pdf);
+    QPDFObjectHandle image = compressed_image(input.path(),
+                                              output.path(),
+                                              {.target_dpi = 150.0, .jpeg_quality = 75, .grayscale = true},
+                                              changed,
+                                              pdf);
     CHECK(changed == 1);
     CHECK(image.getDict().getKey("/ColorSpace").isNameAndEquals("/DeviceGray"));
     const std::shared_ptr<Buffer> data = image.getRawStreamData();

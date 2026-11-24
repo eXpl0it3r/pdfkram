@@ -85,8 +85,9 @@ TEST_CASE("A skewed scan gets straightened and its dark edge trimmed", "[straigh
 
 TEST_CASE("Trimming and turning an image keeps it the size the trim says", "[straighten]")
 {
-    const Image page    = text_page();
-    const Image trimmed = pdfkram::adjust_image(page, PageAdjust{.angle = 1.0, .left = 0.1, .top = 0.05, .right = 0.1, .bottom = 0.05});
+    const Image page = text_page();
+    const Image trimmed = pdfkram::adjust_image(page,
+                                                PageAdjust{.angle = 1.0, .left = 0.1, .top = 0.05, .right = 0.1, .bottom = 0.05});
     CHECK(trimmed.width == 640);
     CHECK(trimmed.height == 900);
     // The corner a turn uncovers is white
@@ -95,8 +96,8 @@ TEST_CASE("Trimming and turning an image keeps it the size the trim says", "[str
 
 TEST_CASE("Saving a straightened page turns its content and trims its crop box", "[straighten][assembler]")
 {
-    const TestPdf  source(1);
-    const TempPath output("straight.pdf");
+    const TestPdf     source(1);
+    const TempPath    output("straight.pdf");
     pdfkram::Document document;
     document.add_file(source.path());
     document.pages()[0].adjust = PageAdjust{.angle = 1.5, .left = 0.1, .top = 0.2};
@@ -124,8 +125,8 @@ TEST_CASE("Saving a straightened page turns its content and trims its crop box",
 
 TEST_CASE("Straightening moves the annotations along", "[straighten][assembler]")
 {
-    const TestPdf  source(2, {.link_first_to_last = true});
-    const TempPath output("turned_link.pdf");
+    const TestPdf     source(2, {.link_first_to_last = true});
+    const TempPath    output("turned_link.pdf");
     pdfkram::Document document;
     document.add_file(source.path());
     // A quarter turn makes the move easy to tell: the page is 100 x 200, turned about (50, 100)
@@ -135,8 +136,8 @@ TEST_CASE("Straightening moves the annotations along", "[straighten][assembler]"
     QPDF pdf;
     pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
     // The link at [0 0 50 50] has its middle at (25, 25), which turns to (-25, 125)
-    const QPDFObjectHandle::Rectangle rect =
-        pdf.getAllPages().front().getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
+    const QPDFObjectHandle::Rectangle
+        rect = pdf.getAllPages().front().getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
     CHECK(rect.llx == Catch::Approx(-50.0));
     CHECK(rect.lly == Catch::Approx(100.0));
     CHECK(rect.urx == Catch::Approx(0.0).margin(1e-6));
@@ -145,8 +146,8 @@ TEST_CASE("Straightening moves the annotations along", "[straighten][assembler]"
 
 TEST_CASE("Straightening a page used twice leaves the other use's annotations", "[straighten][assembler]")
 {
-    const TestPdf  source(2, {.link_first_to_last = true});
-    const TempPath output("turned_once.pdf");
+    const TestPdf     source(2, {.link_first_to_last = true});
+    const TempPath    output("turned_once.pdf");
     pdfkram::Document document;
     document.add_file(source.path());
     document.pages() = {{.index = 0, .adjust = PageAdjust{.angle = 90.0}}, {.index = 1}, {.index = 0}};
@@ -155,8 +156,8 @@ TEST_CASE("Straightening a page used twice leaves the other use's annotations", 
     QPDF pdf;
     pdf.processFile(pdfkram::to_utf8(output.path()).c_str());
     const std::vector<QPDFObjectHandle> pages = pdf.getAllPages();
-    const QPDFObjectHandle::Rectangle   turned = pages[0].getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
-    const QPDFObjectHandle::Rectangle   kept   = pages[2].getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
+    const QPDFObjectHandle::Rectangle turned = pages[0].getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
+    const QPDFObjectHandle::Rectangle kept = pages[2].getKey("/Annots").getArrayItem(0).getKey("/Rect").getArrayAsRectangle();
     CHECK(turned.llx == Catch::Approx(-50.0));
     CHECK(turned.lly == Catch::Approx(100.0));
     CHECK(kept.llx == Catch::Approx(0.0));
@@ -197,7 +198,8 @@ TEST_CASE("Blank pages are found, pages with a little text aren't", "[blank]")
 {
     Image page{.width = 800, .height = 1000};
     page.rgba.assign(static_cast<std::size_t>(page.width) * page.height * 4, 0xFF);
-    const auto fill = [&](int left, int top, int width, int height, std::uint8_t value) {
+    const auto fill = [&](int left, int top, int width, int height, std::uint8_t value)
+    {
         for (int y = top; y < top + height; ++y)
         {
             for (int x = left; x < left + width; ++x)
@@ -217,7 +219,9 @@ TEST_CASE("Blank pages are found, pages with a little text aren't", "[blank]")
     CHECK(pdfkram::is_blank(page));
     // One line of text
     for (int letter = 0; letter < 30; ++letter)
+    {
         fill(150 + letter * 15, 500, 8, 12, 30);
+    }
     CHECK_FALSE(pdfkram::is_blank(page));
 
     CHECK_FALSE(pdfkram::is_blank(text_page()));
@@ -231,7 +235,8 @@ TEST_CASE("The size a page shows at", "[blank]")
     const pdfkram::PdfiumLibrary  library;
     const pdfkram::PdfiumDocument pdf(file.path());
 
-    const auto size = [&](const pdfkram::PageRef& page) { return pdfkram::shown_page_size(document.sources()[page.source], page, &pdf); };
+    const auto size = [&](const pdfkram::PageRef& page)
+    { return pdfkram::shown_page_size(document.sources()[page.source], page, &pdf); };
     CHECK(size({}) == std::pair{100.0, 200.0});
     CHECK(size({.rotation = 90}) == std::pair{200.0, 100.0});
     const auto [width, height] = size({.adjust = {.left = 0.1, .top = 0.25}});

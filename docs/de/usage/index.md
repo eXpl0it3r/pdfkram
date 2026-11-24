@@ -21,16 +21,16 @@ oder ein Skript, siehe [Kommandozeile](../command-line.md).
 
 ## Die Befehlsleiste
 
-| Schaltfläche | Macht |
-|---|---|
-| Öffnen, Hinzufügen | Dateien laden, siehe oben |
-| Speichern | [Die Seiten speichern, aufteilen und exportieren](save.md), als PDFs |
-| Exportieren | Seiten als Bilder oder die in den PDFs eingebetteten Bilder |
-| Rückgängig, Wiederholen | Jede Änderung an den Seiten zurücknehmen und wiederholen (++"Strg"+z++, ++"Strg"+y++) |
-| Links drehen, Rechts drehen | Die ausgewählten Seiten drehen |
-| Löschen | Die ausgewählten Seiten entfernen |
-| Komprimieren | Einstellen, wie die Bilder der ausgewählten oder aller Seiten [komprimiert](compress.md) werden |
-| Scans | [Gerade richten und zuschneiden, leere Seiten finden, verschränken](scans.md) |
+| Schaltfläche                | Macht                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| Öffnen, Hinzufügen          | Dateien laden, siehe oben                                                                       |
+| Speichern                   | [Die Seiten speichern, aufteilen und exportieren](save.md), als PDFs                            |
+| Exportieren                 | Seiten als Bilder oder die in den PDFs eingebetteten Bilder                                     |
+| Rückgängig, Wiederholen     | Jede Änderung an den Seiten zurücknehmen und wiederholen (++"Strg"+z++, ++"Strg"+y++)           |
+| Links drehen, Rechts drehen | Die ausgewählten Seiten drehen                                                                  |
+| Löschen                     | Die ausgewählten Seiten entfernen                                                               |
+| Komprimieren                | Einstellen, wie die Bilder der ausgewählten oder aller Seiten [komprimiert](compress.md) werden |
+| Scans                       | [Gerade richten und zuschneiden, leere Seiten finden, verschränken](scans.md)                   |
 
 Das Menü hinter **…** hat:
 
@@ -45,8 +45,7 @@ Seiten werden über ihre Kontrollkästchen ausgewählt. Die Zeile über den Seit
 ausgewählt sind, und hat Alle auswählen (++"Strg"+a++) und Auswahl aufheben
 (++"Strg"+"Umschalt"+a++).
 
-Diese Befehle wirken auf die ausgewählten Seiten und bleiben ausgegraut, bis Seiten ausgewählt
-sind:
+Diese Befehle wirken auf die ausgewählten Seiten und bleiben ausgegraut, bis Seiten ausgewählt sind:
 
 - Drehen
 - Löschen
@@ -62,5 +61,5 @@ Diese wirken auf die ausgewählten Seiten, oder auf alle, wenn nichts ausgewähl
 
 ## Schliessen
 
-Beim Schliessen des Fensters mit ungespeicherten Änderungen fragt PDFKram zuerst, ob sie
-gespeichert werden sollen.
+Beim Schliessen des Fensters mit ungespeicherten Änderungen fragt PDFKram zuerst, ob sie gespeichert
+werden sollen.

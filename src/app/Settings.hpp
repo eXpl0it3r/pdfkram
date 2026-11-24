@@ -13,11 +13,11 @@ namespace pdfkram::app
 /// What the dialogs remember between runs, kept in %APPDATA%\PDFKram\settings.ini
 struct Settings
 {
-    CompressOptions compression;
-    ExportOptions   exporting;
-    WriteOptions    writing;
-    double          tile_size = 168.0; ///< Thumbnail edge in the page grid, DIPs
-    std::optional<Language> language;  ///< Unset follows Windows
+    CompressOptions         compression;
+    ExportOptions           exporting;
+    WriteOptions            writing;
+    double                  tile_size = 168.0; ///< Thumbnail edge in the page grid, DIPs
+    std::optional<Language> language;          ///< Unset follows Windows
 };
 
 /// Missing or invalid values keep their defaults, numbers are clamped to their range

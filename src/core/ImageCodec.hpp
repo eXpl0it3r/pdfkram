@@ -18,19 +18,22 @@ struct RasterImage
     std::vector<std::uint8_t> pixels;
     std::vector<std::uint8_t> alpha; ///< One byte per pixel, empty when the image is opaque
 
-    [[nodiscard]] std::size_t stride() const { return (static_cast<std::size_t>(width) * components * bits + 7) / 8; }
+    [[nodiscard]] std::size_t stride() const
+    {
+        return (static_cast<std::size_t>(width) * components * bits + 7) / 8;
+    }
 };
 
 /// What an image file says about one of its frames without decoding it
 struct ImageInfo
 {
-    int    width  = 0;
-    int    height = 0;
-    double dpi_x  = 0.0; ///< 0 when the file doesn't say
-    double dpi_y  = 0.0;
-    int    orientation = 1; ///< EXIF orientation, 1 to 8; 1 is upright
-    bool   is_jpeg     = false;
-    int    jpeg_components = 0; ///< 1, 3 or 4 for a JPEG
+    int    width               = 0;
+    int    height              = 0;
+    double dpi_x               = 0.0; ///< 0 when the file doesn't say
+    double dpi_y               = 0.0;
+    int    orientation         = 1; ///< EXIF orientation, 1 to 8; 1 is upright
+    bool   is_jpeg             = false;
+    int    jpeg_components     = 0;     ///< 1, 3 or 4 for a JPEG
     bool   jpeg_adobe_inverted = false; ///< A CMYK JPEG written by Adobe software, which stores inverted values
 };
 

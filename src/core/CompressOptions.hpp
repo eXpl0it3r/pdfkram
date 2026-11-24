@@ -14,9 +14,9 @@ struct CompressOptions
     bool   jbig2        = true;  ///< Stores black and white images as JBIG2, losslessly
     /// Splits gray and color scans into sharp text (JBIG2) over the rest at `target_dpi` (JPEG),
     /// unless `bilevel` turns them black and white anyway
-    bool   mrc          = false;
+    bool mrc = false;
     /// Re-encodes JPEGs that don't need scaling at `jpeg_quality`, when that saves a fifth or more
-    bool   recompress_jpeg = true;
+    bool recompress_jpeg = true;
 
     friend bool operator==(const CompressOptions&, const CompressOptions&) = default;
 };

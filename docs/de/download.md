@@ -6,7 +6,8 @@ hide:
 
 # Download
 
-[Die neueste Version herunterladen](https://github.com/eXpl0it3r/pdfkram/releases/latest){ .md-button .md-button--primary }
+[Die neueste Version
+herunterladen](https://github.com/eXpl0it3r/pdfkram/releases/latest){ .md-button .md-button--primary }
 
 Das Zip enthält:
 
@@ -15,8 +16,8 @@ Das Zip enthält:
 - die MIT-Lizenz von PDFKram
 - die Lizenzen der darin verwendeten Software
 
-Irgendwohin entpacken und `pdfkram.exe` starten. Es gibt keine Installation und auch sonst nichts
-zu installieren.
+Irgendwohin entpacken und `pdfkram.exe` starten. Es gibt keine Installation und auch sonst nichts zu
+installieren.
 
 - Windows 10 ab Version 1703 oder Windows 11, 64 Bit
 - Keine Internetverbindung, kein Konto, es wird nichts verschickt
@@ -32,10 +33,10 @@ Nach dem Löschen des Ordners gelten wieder die Standardwerte.
 
 ## Jeder Build
 
-GitHub Actions baut und testet jeden Commit, und jeder Lauf behält sein Paket als Artefakt. Ist
-eine Korrektur noch in keiner Version, hat sie der neueste Lauf in der
-[Liste der Läufe](https://github.com/eXpl0it3r/pdfkram/actions/workflows/ci.yml) schon. Zum
-Herunterladen eines Artefakts braucht es ein GitHub-Konto.
+GitHub Actions baut und testet jeden Commit, und jeder Lauf behält sein Paket als Artefakt. Ist eine
+Korrektur noch in keiner Version, hat sie der neueste Lauf in der [Liste der
+Läufe](https://github.com/eXpl0it3r/pdfkram/actions/workflows/ci.yml) schon. Zum Herunterladen eines
+Artefakts braucht es ein GitHub-Konto.
 
 ## Öffnen mit
 

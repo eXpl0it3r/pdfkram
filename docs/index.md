@@ -7,8 +7,8 @@ hide:
 
 # PDFKram
 
-PDFKram is a small Windows app for working with PDFs offline. It needs no installer and doesn't
-send your files anywhere. With it you can:
+PDFKram is a small Windows app for working with PDFs offline. It needs no installer and doesn't send
+your files anywhere. With it you can:
 
 - reorder, merge and split pages
 - turn pages into images and images into pages
@@ -18,8 +18,7 @@ send your files anywhere. With it you can:
 You can use it through its window or from the command line, it's the same `pdfkram.exe` either way.
 
 [Download PDFKram](download.md){ .md-button .md-button--primary }
-[Usage](usage/index.md){ .md-button }
-[Command line](command-line.md){ .md-button }
+[Usage](usage/index.md){ .md-button } [Command line](command-line.md){ .md-button }
 
 ![PDFKram with the 93 pages of NASA's Spinoff 1999 as thumbnails, three of them selected](assets/screenshots/home-light.png#only-light)
 ![PDFKram with the 93 pages of NASA's Spinoff 1999 as thumbnails, three of them selected](assets/screenshots/home-dark.png#only-dark)
@@ -27,9 +26,9 @@ You can use it through its window or from the command line, it's the same `pdfkr
 ## Sort and Merge Pages
 
 Drop PDFs and images on the window and every page shows up as a thumbnail, all files in one grid.
-From there you drag the pages into the order you want, across files as well, and save everything
-as one PDF. On the way you can rotate, delete or duplicate pages and put a blank one in between.
-Undo and Redo take back any change, and a double-click opens a page up close.
+From there you drag the pages into the order you want, across files as well, and save everything as
+one PDF. On the way you can rotate, delete or duplicate pages and put a blank one in between. Undo
+and Redo take back any change, and a double-click opens a page up close.
 
 [Organize pages](usage/organize.md)
 
@@ -65,6 +64,6 @@ pdfkram split book.pdf chapters --at-bookmarks
 
 ## Nothing to Install
 
-PDFKram is a single `pdfkram.exe`. Copy it anywhere and run it, there's no installer, no runtime
-and no account. Your files stay on your computer. It comes in English and German and runs on
-Windows 10 (version 1703 or newer) and Windows 11.
+PDFKram is a single `pdfkram.exe`. Copy it anywhere and run it, there's no installer, no runtime and
+no account. Your files stay on your computer. It comes in English and German and runs on Windows 10
+(version 1703 or newer) and Windows 11.
