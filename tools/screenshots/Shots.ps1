@@ -71,9 +71,9 @@ function Shot([string]$Name, [string[]]$Files, [scriptblock]$Steps, [int]$Width 
         $w = Get-Window $p
         if ($Steps) { & $Steps $w }
         Start-Sleep -Seconds 2
-        Save-Shot $p (Join-Path $Out "$Name$Suffix-light.png")
+        Save-Shot $p $backdrop (Join-Path $Out "$Name$Suffix-light.png")
         Set-BackdropColor $backdrop ([System.Drawing.Color]::Black)
-        Save-Shot $p (Join-Path $Out "$Name$Suffix-dark.png")
+        Save-Shot $p $backdrop (Join-Path $Out "$Name$Suffix-dark.png")
         "shot $Name"
     } finally {
         Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue

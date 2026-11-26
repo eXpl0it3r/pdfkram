@@ -118,10 +118,27 @@ function Get-CaptureRect($Process) {
     return $bounds
 }
 
-function Save-Shot($Process, [string]$Path) {
+# A terminal set to stay on top can cover the backdrop, so both get raised again and a pixel
+# beside the window has to show the backdrop's color
+function Save-Shot($Process, $Backdrop, [string]$Path) {
+    $flags = 0x0013 # SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+    [void][Native]::SetWindowPos($Backdrop.Handle, [IntPtr](-1), 0, 0, 0, 0, $flags)
+    [void][Native]::SetWindowPos($Process.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, $flags)
     [void][Native]::SetForegroundWindow($Process.MainWindowHandle)
+    $Backdrop.Refresh()
+    [System.Windows.Forms.Application]::DoEvents()
     Start-Sleep -Milliseconds 400
     $b = Get-CaptureRect $Process
+    # 30 pixels off the window's corner, past its shadow
+    $probe = New-Object System.Drawing.Bitmap 1, 1
+    $probeGraphics = [System.Drawing.Graphics]::FromImage($probe)
+    $probeGraphics.CopyFromScreen([Math]::Max(0, $b.L - 30), [Math]::Max(0, $b.T - 30), 0, 0, $probe.Size)
+    $seen = $probe.GetPixel(0, 0)
+    $probeGraphics.Dispose(); $probe.Dispose()
+    $want = $Backdrop.BackColor
+    if ([Math]::Abs($seen.R - $want.R) + [Math]::Abs($seen.G - $want.G) + [Math]::Abs($seen.B - $want.B) -gt 6) {
+        throw "Something covers the backdrop: $seen instead of $want beside the window, no shot taken for $Path"
+    }
     $bitmap = New-Object System.Drawing.Bitmap ($b.R - $b.L), ($b.B - $b.T)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $graphics.CopyFromScreen($b.L, $b.T, 0, 0, $bitmap.Size)
