@@ -39,7 +39,7 @@ jobs:
       url: https://pdfkram.com
 
     env:
-      ZENSICAL_VERSION: 0.0.67
+      ZENSICAL_VERSION: 0.1.5
 
     steps:
     - name: Checkout Code
