@@ -15,3 +15,7 @@ PDFKram ist in C++ geschrieben und steht unter der
 - [libwinui](https://libwinui.com) zeichnet das Fenster
 
 Ihre Lizenzen liegen dem Download bei, und `pdfkram licenses` gibt sie aus.
+
+## Einsatz von LLMs
+
+Grosse Teile von PDFKrams Code und Dokumentation wurden mit einem LLM-Coding-Agent geschrieben.

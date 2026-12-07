@@ -15,3 +15,7 @@ license](https://github.com/eXpl0it3r/pdfkram/blob/master/LICENSE). The source i
 - [libwinui](https://libwinui.com) draws the window
 
 Their licenses come with the download, and `pdfkram licenses` prints them.
+
+## LLM Usage
+
+Large parts of PDFKram's code and documentation were written with an LLM coding agent.
