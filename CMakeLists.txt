@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.28)
 
-# import std hides behind a UUID that changes with every CMake release, this one is CMake 4.4's
-if(CMAKE_VERSION VERSION_LESS 4.4 OR CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
-    message(FATAL_ERROR "PDFKram needs CMake 4.4 for import std, this is CMake ${CMAKE_VERSION}")
+if(CMAKE_VERSION VERSION_LESS 4.4)
+    message(FATAL_ERROR "PDFKram needs CMake 4.4 or newer for import std, this is CMake ${CMAKE_VERSION}")
 endif()
-set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
+# import std hides behind a UUID in CMake 4.4, 4.5 has it without one
+if(CMAKE_VERSION VERSION_LESS 4.5)
+    set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
+endif()
 
 project(PDFKram VERSION 0.1.1 LANGUAGES C CXX)
 
@@ -28,8 +30,8 @@ include(Dependencies)
 set(PDFKRAM_ICON "${CMAKE_CURRENT_SOURCE_DIR}/res/pdfkram.ico")
 include(Notices)
 
-# CXX_MODULE_STD goes on each target, since CMAKE_CXX_MODULE_STD also lands on CMake's own std
-# module targets, which then depend on each other in a cycle
+# Only CMake 4.4 needs CXX_MODULE_STD. It goes on each target, since CMAKE_CXX_MODULE_STD also
+# lands on CMake's own std module targets, which then depend on each other in a cycle
 function(pdfkram_set_options target)
     target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus /WX)
     set_property(TARGET ${target} PROPERTY CXX_MODULE_STD ON)

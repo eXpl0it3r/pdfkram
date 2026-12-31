@@ -39,7 +39,7 @@ jobs:
           exit 1
         fi
 
-    # import std needs exactly CMake 4.4, see CMakeLists.txt
+    # import std needs CMake 4.4 or newer, see CMakeLists.txt
     - name: Get CMake and Ninja
       uses: lukka/get-cmake@v4.4.2
       with:
