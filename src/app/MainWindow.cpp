@@ -1134,6 +1134,7 @@ void MainWindow::update_history()
     m_can_undo = !m_undo.empty();
     m_can_redo = !m_redo.empty();
     m_unsaved  = !same_pages(page_list(), m_saved);
+    close_outdated_message();
     update_title();
 }
 
@@ -1857,6 +1858,12 @@ ui::FireAndForget MainWindow::find_blank()
     if (blank_ids.empty())
     {
         report(trn(refs.size(), "The page isn't blank", "None of the {} pages is blank"), ui::InfoBarSeverity::Success);
+        co_return;
+    }
+    // Pages can be deleted while the scan runs
+    std::erase_if(blank_ids, [this](std::uint64_t id) { return !std::ranges::contains(m_pages, id, &PageItem::id); });
+    if (blank_ids.empty())
+    {
         co_return;
     }
     select_pages(blank_ids);
@@ -3222,6 +3229,15 @@ void MainWindow::report(std::string message, ui::InfoBarSeverity severity)
     m_message_severity = severity;
     m_message_pages    = std::vector<std::uint64_t>{};
     m_message_open     = true;
+}
+
+void MainWindow::close_outdated_message()
+{
+    const auto gone = [this](std::uint64_t id) { return !std::ranges::contains(m_pages, id, &PageItem::id); };
+    if (std::ranges::any_of(m_message_pages.get(), gone))
+    {
+        m_message_open = false;
+    }
 }
 
 void MainWindow::update_title()

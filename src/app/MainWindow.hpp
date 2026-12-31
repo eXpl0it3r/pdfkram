@@ -164,6 +164,8 @@ private:
     [[nodiscard]] std::filesystem::path first_file() const;
 
     void report(std::string message, ui::InfoBarSeverity severity = ui::InfoBarSeverity::Informational);
+    /// Closes the message once a page it names is gone
+    void close_outdated_message();
     void update_title();
 
     // Declared before m_window, which binds its taskbar progress to them
