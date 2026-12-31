@@ -29,8 +29,8 @@ how to use it on [pdfkram.com](https://pdfkram.com), including the
 
 ## Building
 
-You need Windows, CMake 4.4 and MSVC (Visual Studio 2022 17.6 or newer). From a Developer Command
-Prompt:
+You need Windows, CMake 4.4 or newer and MSVC (Visual Studio 2022 17.6 or newer). From a Developer
+Command Prompt:
 
 ```
 cmake --preset msvc

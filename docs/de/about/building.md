@@ -3,7 +3,7 @@
 Zum Bauen braucht PDFKram:
 
 - Windows
-- CMake 4.4
+- CMake 4.4 oder neuer
 - MSVC (Visual Studio 2022 17.6 oder neuer)
 
 Diese Befehle in einer Developer Command Prompt ausführen:

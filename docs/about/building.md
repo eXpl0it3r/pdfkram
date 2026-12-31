@@ -3,7 +3,7 @@
 To build PDFKram you need:
 
 - Windows
-- CMake 4.4
+- CMake 4.4 or newer
 - MSVC (Visual Studio 2022 17.6 or newer)
 
 Run these from a Developer Command Prompt:
