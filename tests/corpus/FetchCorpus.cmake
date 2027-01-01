@@ -2,7 +2,8 @@
 # Run as a ctest fixture: cmake -DCORPUS_DIR=<folder> -P FetchCorpus.cmake
 #
 # All three are NASA documents from the NASA Technical Reports Server (ntrs.nasa.gov), marked there
-# as public use permitted and without third-party material. They aren't checked in.
+# as public use permitted and without third-party material. They aren't checked in but
+# attached to the v0.1.0 release. NTRS is the fallback, it can be down for days.
 
 if(NOT CORPUS_DIR)
     message(FATAL_ERROR "FetchCorpus.cmake needs -DCORPUS_DIR=<folder>")
@@ -38,16 +39,26 @@ foreach(i RANGE 0 ${last} 3)
         message(STATUS "${name} doesn't match its hash, downloading it again")
     endif()
 
-    message(STATUS "Downloading ${name} (NTRS ${id})")
-    file(DOWNLOAD "https://ntrs.nasa.gov/api/citations/${id}/downloads/${id}.pdf" "${file}.part"
-         EXPECTED_HASH SHA256=${hash}
-         TLS_VERIFY ON
-         STATUS status)
-    list(GET status 0 code)
-    if(NOT code EQUAL 0)
-        file(REMOVE "${file}.part")
+    set(errors "")
+    foreach(url IN ITEMS
+            "https://github.com/eXpl0it3r/pdfkram/releases/download/v0.1.0/${name}"
+            "https://ntrs.nasa.gov/api/citations/${id}/downloads/${id}.pdf")
+        message(STATUS "Downloading ${url}")
+        file(DOWNLOAD "${url}" "${file}.part" TLS_VERIFY ON INACTIVITY_TIMEOUT 60 STATUS status)
+        list(GET status 0 code)
         list(GET status 1 error)
-        message(FATAL_ERROR "Downloading ${name} failed: ${error}")
+        if(code EQUAL 0)
+            file(SHA256 "${file}.part" actual)
+            if(actual STREQUAL hash)
+                break()
+            endif()
+            set(error "the file doesn't match its hash")
+        endif()
+        file(REMOVE "${file}.part")
+        string(APPEND errors "\n  ${url}: ${error}")
+    endforeach()
+    if(NOT EXISTS "${file}.part")
+        message(FATAL_ERROR "Downloading ${name} failed:${errors}")
     endif()
     file(RENAME "${file}.part" "${file}")
 endforeach()

@@ -42,7 +42,7 @@ jobs:
       with:
         arch: x64
 
-    # The three NASA documents the corpus tests run on, about 57 MB from ntrs.nasa.gov. The list
+    # The three NASA documents the corpus tests run on, about 57 MB from the v0.1.0 release. The list
     # and their hashes are in FetchCorpus.cmake, so a change there downloads them again.
     - name: Cache Test Corpus
       uses: actions/cache@v6
