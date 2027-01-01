@@ -22,7 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         platform:
-        - { name: Windows MSVC, os: windows-2025 }
+        - { name: Windows MSVC, os: windows-2025, cmake: '4.4', package: true }
+        - { name: Windows MSVC CMake 4.5, os: windows-2025, cmake: '4.5' }
 
     steps:
     - name: Checkout Code
@@ -32,9 +33,9 @@ jobs:
 
     # import std needs CMake 4.4 or newer, see CMakeLists.txt
     - name: Get CMake and Ninja
-      uses: lukka/get-cmake@v4.4.2
+      uses: lukka/get-cmake@v4.5.2
       with:
-        cmakeVersion: '4.4'
+        cmakeVersion: ${{ matrix.platform.cmake }}
         ninjaVersion: latest
 
     - name: Set Up MSVC Environment
@@ -67,10 +68,12 @@ jobs:
       run: ctest --preset msvc-release
 
     - name: Package
+      if: matrix.platform.package
       working-directory: out/build/msvc
       run: cpack -C Release
 
     - name: Upload Package
+      if: matrix.platform.package
       uses: actions/upload-artifact@v7
       with:
         path: out/build/msvc/PDFKram-*-win-x64.zip
