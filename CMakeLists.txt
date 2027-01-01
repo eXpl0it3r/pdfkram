@@ -8,7 +8,7 @@ if(CMAKE_VERSION VERSION_LESS 4.5)
     set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
 endif()
 
-project(PDFKram VERSION 0.1.1 LANGUAGES C CXX)
+project(PDFKram VERSION 0.1.2 LANGUAGES C CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "PDFKram only builds on Windows")
