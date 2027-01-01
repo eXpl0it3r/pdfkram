@@ -100,7 +100,8 @@ TEST_CASE("Extracted palette and black and white images keep their colors", "[im
         page.replaceKey("/Contents",
                         QPDFObjectHandle::newStream(&pdf, "q 20 0 0 10 0 0 cm /Im0 Do Q q 80 0 0 10 0 50 cm /Im1 Do Q"));
         QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
-        QPDFWriter writer(pdf, pdfkram::to_utf8(file.path()).c_str());
+        const std::string name = pdfkram::to_utf8(file.path());
+        QPDFWriter        writer(pdf, name.c_str());
         writer.write();
     }
 

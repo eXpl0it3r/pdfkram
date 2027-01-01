@@ -69,7 +69,8 @@ void write_scan(const std::filesystem::path& path, bool through_form)
     page.replaceKey("/Resources", resources);
     QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
 
-    QPDFWriter writer(pdf, pdfkram::to_utf8(path).c_str());
+    const std::string name = pdfkram::to_utf8(path);
+    QPDFWriter        writer(pdf, name.c_str());
     writer.write();
 }
 
@@ -196,7 +197,8 @@ void write_bilevel(const std::filesystem::path& path)
                     QPDFObjectHandle::newStream(&pdf, std::format("q {} 0 0 {} 0 0 cm /Im0 Do Q", width, height)));
     QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
 
-    QPDFWriter writer(pdf, pdfkram::to_utf8(path).c_str());
+    const std::string name = pdfkram::to_utf8(path);
+    QPDFWriter        writer(pdf, name.c_str());
     writer.setCompressStreams(false); // stored raw, so JBIG2 is smaller
     writer.write();
 }
@@ -353,7 +355,8 @@ void write_color_scan(const std::filesystem::path& path, bool with_text)
     page.replaceKey("/Resources", resources);
     page.replaceKey("/Contents", QPDFObjectHandle::newStream(&pdf, "q 384 0 0 288 0 0 cm /Im0 Do Q"));
     QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
-    QPDFWriter writer(pdf, pdfkram::to_utf8(path).c_str());
+    const std::string name = pdfkram::to_utf8(path);
+    QPDFWriter        writer(pdf, name.c_str());
     writer.write();
 }
 
@@ -462,7 +465,8 @@ void write_image_page(const std::filesystem::path& path, const std::function<QPD
     page.replaceKey("/Contents", QPDFObjectHandle::newStream(&pdf, "q 288 0 0 216 0 0 cm /Im0 Do Q"));
     QPDFPageDocumentHelper(pdf).addPage(QPDFPageObjectHelper(page), false);
 
-    QPDFWriter writer(pdf, pdfkram::to_utf8(path).c_str());
+    const std::string name = pdfkram::to_utf8(path);
+    QPDFWriter        writer(pdf, name.c_str());
     writer.write();
 }
 

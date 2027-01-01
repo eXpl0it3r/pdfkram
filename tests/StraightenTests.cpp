@@ -176,7 +176,8 @@ TEST_CASE("Trimming a page whose crop box reaches past its media box trims the v
         pdf.processFile(pdfkram::to_utf8(plain.path()).c_str());
         QPDFObjectHandle page = pdf.getAllPages().front();
         page.replaceKey("/CropBox", QPDFObjectHandle::newArray(QPDFObjectHandle::Rectangle(-50, -50, 150, 250)));
-        QPDFWriter writer(pdf, pdfkram::to_utf8(source.path()).c_str());
+        const std::string name = pdfkram::to_utf8(source.path());
+        QPDFWriter        writer(pdf, name.c_str());
         writer.write();
     }
     pdfkram::Document document;
