@@ -97,7 +97,7 @@ include(Jbig2)
 # A pinned commit of the libwinui repository, so work in progress there doesn't leak into PDFKram.
 # LIBWINUI_DIR uses a checkout as it is instead.
 set(LIBWINUI_REPOSITORY "https://github.com/libwinui/libwinui.git" CACHE STRING "libwinui git repository")
-set(LIBWINUI_COMMIT 139ba8469de011f5bc6c91a008ba56cb55f47098 CACHE STRING "libwinui commit to build")
+set(LIBWINUI_COMMIT 7ffd82042e2b45d85d5af55187817d91c9f33457 CACHE STRING "libwinui commit to build")
 set(LIBWINUI_DIR "" CACHE PATH "A libwinui source folder to use as it is, instead of the pinned commit")
 set(LIBWINUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LIBWINUI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
