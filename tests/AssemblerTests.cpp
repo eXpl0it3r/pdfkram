@@ -171,7 +171,8 @@ TEST_CASE("A bookmark that opens a web page comes along", "[assembler][bookmarks
         last.replaceKey("/Next", website);
         outlines.replaceKey("/Last", website);
         outlines.replaceKey("/Count", QPDFObjectHandle::newInteger(outlines.getKey("/Count").getIntValue() + 1));
-        QPDFWriter writer(pdf, pdfkram::to_utf8(source.path()).c_str());
+        const std::string name = pdfkram::to_utf8(source.path());
+        QPDFWriter        writer(pdf, name.c_str());
         writer.write();
     }
 
@@ -426,7 +427,8 @@ void write_changed(const TestPdf& file, const TempPath& output, Change change)
     QPDF pdf;
     pdf.processFile(pdfkram::to_utf8(file.path()).c_str());
     change(pdf);
-    QPDFWriter writer(pdf, pdfkram::to_utf8(output.path()).c_str());
+    const std::string name = pdfkram::to_utf8(output.path());
+    QPDFWriter        writer(pdf, name.c_str());
     writer.write();
 }
 

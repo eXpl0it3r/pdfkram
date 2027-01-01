@@ -958,7 +958,9 @@ CompressStats assemble(std::span<const Source>      sources,
         }
 
         Pl_Flate::setCompressionLevel(9);
-        QPDFWriter writer(pdf, to_utf8(temporary).c_str());
+        // The writer keeps the pointer and reads the name again in write()
+        const std::string name = to_utf8(temporary);
+        QPDFWriter        writer(pdf, name.c_str());
         writer.setObjectStreamMode(qpdf_o_generate);
         writer.setLinearization(writing.linearize);
         if (progress)
